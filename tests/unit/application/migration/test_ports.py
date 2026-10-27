@@ -12,8 +12,8 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from pgschemadiff.application.migration.model import MigrationPlan
-    from pgschemadiff.application.migration.ports import MigrationWriter
+    from application.migration.model import MigrationPlan
+    from application.migration.ports import MigrationWriter
 
 
 def _require_migration_writer(writer: MigrationWriter) -> None:
@@ -26,7 +26,7 @@ def test_migration_writer_protocol_accepts_structural_implementation() -> None:
         def write(self, plan: MigrationPlan, output_dir: Path) -> Path:
             return output_dir / plan.id
 
-    module_name = "pgschemadiff.application.migration.ports"
+    module_name = "application.migration.ports"
     assert importlib.util.find_spec(module_name) is not None
     migration_ports = importlib.import_module(module_name)
 

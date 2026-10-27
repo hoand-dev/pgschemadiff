@@ -4,11 +4,11 @@ from typing import Literal
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.view import ViewComparator
-from pgschemadiff.domain.delta import AlterViewOwner, CreateView, DropView, ReplaceView
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.view import View
-from pgschemadiff.shared.errors import DiffError
+from application.diff.comparators.view import ViewComparator
+from domain.delta import AlterViewOwner, CreateView, DropView, ReplaceView
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.view import View
+from shared.errors import DiffError
 
 
 def _ref(name: str = "items_view") -> ObjectRef:

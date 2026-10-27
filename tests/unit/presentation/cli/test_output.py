@@ -8,16 +8,16 @@ import pytest
 import typer
 from rich.console import Console
 
-from pgschemadiff.application.sql_emit.risk import RiskLevel
+from application.sql_emit.risk import RiskLevel
 
 if TYPE_CHECKING:
     from types import ModuleType
 
 
 def _output() -> ModuleType:
-    spec = util.find_spec("pgschemadiff.presentation.cli.output")
+    spec = util.find_spec("presentation.cli.output")
     assert spec is not None
-    return import_module("pgschemadiff.presentation.cli.output")
+    return import_module("presentation.cli.output")
 
 
 def _capture_console(

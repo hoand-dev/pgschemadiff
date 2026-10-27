@@ -1,18 +1,18 @@
 import pytest
 
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter, SqlStatement
-from pgschemadiff.application.sql_emit.function_emitter import _function_signature
-from pgschemadiff.application.sql_emit.registry import default_handlers
-from pgschemadiff.domain.delta import (
+from application.sql_emit.emitter import SqlEmitter, SqlStatement
+from application.sql_emit.function_emitter import _function_signature
+from application.sql_emit.registry import default_handlers
+from domain.delta import (
     AlterFunctionOwner,
     CreateFunction,
     DeltaSet,
     DropFunction,
     ReplaceFunction,
 )
-from pgschemadiff.domain.function import Function, FunctionArgument
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.shared.errors import MigrationError
+from domain.function import Function, FunctionArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from shared.errors import MigrationError
 
 _FUNCTION_REF = ObjectRef(
     kind=ObjectKind.FUNCTION,

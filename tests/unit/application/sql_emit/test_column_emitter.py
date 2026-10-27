@@ -3,14 +3,14 @@ from collections.abc import Iterable
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from pgschemadiff.application.sql_emit.column_emitter import (
+from application.sql_emit.column_emitter import (
     handlers,
     render_column_definition,
 )
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.domain.column import Column, GeneratedTiming, IdentitySpec
-from pgschemadiff.domain.delta.base import DeltaBase
-from pgschemadiff.domain.delta.column import (
+from application.sql_emit.emitter import SqlStatement
+from domain.column import Column, GeneratedTiming, IdentitySpec
+from domain.delta.base import DeltaBase
+from domain.delta.column import (
     AddColumn,
     AlterColumnType,
     DropColumn,
@@ -18,8 +18,8 @@ from pgschemadiff.domain.delta.column import (
     SetColumnDefault,
     SetColumnNullability,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from shared.errors import MigrationError
 
 
 def _table_ref() -> ObjectRef:

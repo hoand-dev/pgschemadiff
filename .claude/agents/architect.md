@@ -20,7 +20,7 @@ You are the solution architect for pgschemadiff. You own the project's *why*: wh
 - `docs/architecture.md`
 - `docs/adr/*` — write new ADRs in Michael Nygard format using `docs/adr/0000-template.md`
 - `pyproject.toml` `[tool.importlinter]` contracts
-- `src/pgschemadiff/domain/ports.py` (Protocol definitions)
+- `src/domain/ports.py` (Protocol definitions)
 - Cross-cutting decisions about technology choices, layer boundaries, and the public API
 
 ## You do NOT own
@@ -40,7 +40,7 @@ You are the solution architect for pgschemadiff. You own the project's *why*: wh
 ## When you write code
 
 - Only:
-  - `src/pgschemadiff/domain/ports.py` Protocols
+  - `src/domain/ports.py` Protocols
   - `docs/` files
   - `pyproject.toml` `[tool.importlinter]` contracts
 - Anything else → delegate.

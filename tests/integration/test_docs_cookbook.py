@@ -8,7 +8,7 @@ import psycopg
 import pytest
 from typer.testing import CliRunner
 
-from pgschemadiff.presentation.cli.main import app
+from presentation.cli.main import app
 from tests import docs_cookbook
 
 pytestmark = pytest.mark.integration

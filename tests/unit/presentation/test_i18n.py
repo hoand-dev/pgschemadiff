@@ -6,7 +6,7 @@ from string import Formatter
 
 import pytest
 
-from pgschemadiff.presentation import i18n, i18n_catalog
+from presentation import i18n, i18n_catalog
 
 _ALLOWED_UNTRANSLATED_OUTPUTS: dict[tuple[str, str], str] = {
     # `diff --format summary` is stdout data; its English bytes are stable.
@@ -117,7 +117,7 @@ def test_catalogs_have_matching_keys_and_named_placeholders() -> None:
 
 def test_cli_human_message_literals_are_catalogued_or_explicitly_allowlisted() -> None:
     repository = Path(__file__).resolve().parents[3]
-    cli_root = repository / "src" / "pgschemadiff" / "presentation" / "cli"
+    cli_root = repository / "src" / "presentation" / "cli"
     untranslated: list[str] = []
 
     class MessageCallVisitor(ast.NodeVisitor):

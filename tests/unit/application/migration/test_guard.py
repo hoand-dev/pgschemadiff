@@ -7,15 +7,15 @@ from datetime import UTC, datetime
 
 import pytest
 
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.application.migration.bundle import ValidatedBundle
-from pgschemadiff.application.migration.guard import (
+from application.diff.fingerprint import schema_fingerprint
+from application.migration.bundle import ValidatedBundle
+from application.migration.guard import (
     GuardResult,
     SourceStateMismatchError,
     verify_source_state,
 )
-from pgschemadiff.application.migration.history import MigrationHistoryRun
-from pgschemadiff.domain.database import Database
+from application.migration.history import MigrationHistoryRun
+from domain.database import Database
 
 
 def _bundle(

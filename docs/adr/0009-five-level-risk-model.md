@@ -57,4 +57,4 @@ until the domain or inspector can supply that information.
 ## References
 
 - `docs/specs/2026-10-22-p3-risk-01-risk-classifier-design.md`
-- `src/pgschemadiff/application/sql_emit/risk.py` (P3-RISK-01).
+- `src/application/sql_emit/risk.py` (P3-RISK-01).

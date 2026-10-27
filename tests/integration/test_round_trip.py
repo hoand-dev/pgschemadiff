@@ -16,15 +16,15 @@ import psycopg
 import pytest
 from typer.testing import CliRunner
 
-from pgschemadiff.application.migration.apply import apply_migration
-from pgschemadiff.application.migration.bundle import load_bundle
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.infrastructure.fs.bundle_reader import FilesystemBundleReader
-from pgschemadiff.infrastructure.fs.migration_writer import FilesystemMigrationWriter
-from pgschemadiff.infrastructure.postgres.applier import open_executor
-from pgschemadiff.presentation.cli.commands.diff import compare_urls
-from pgschemadiff.presentation.cli.main import app
-from pgschemadiff.shared.errors import ApplyMigrationError
+from application.migration.apply import apply_migration
+from application.migration.bundle import load_bundle
+from application.sql_emit.risk import RiskLevel
+from infrastructure.fs.bundle_reader import FilesystemBundleReader
+from infrastructure.fs.migration_writer import FilesystemMigrationWriter
+from infrastructure.postgres.applier import open_executor
+from presentation.cli.commands.diff import compare_urls
+from presentation.cli.main import app
+from shared.errors import ApplyMigrationError
 from tests.integration._plans import generate_test_migration
 
 

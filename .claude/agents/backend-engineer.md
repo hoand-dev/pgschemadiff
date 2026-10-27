@@ -29,7 +29,7 @@ Always read these first (they are in the repo, not session-only):
 ## Clean Architecture rules (enforced by `import-linter`)
 
 - `domain/` is pure. Forbidden imports: `psycopg`, `psycopg_pool`, `asyncio`, `anyio`, `textual`, `typer`, `click`. No IO. No async functions.
-- `application/` depends only on `domain/` and stdlib. No `psycopg`. No `pgschemadiff.infrastructure`.
+- `application/` depends only on `domain/` and stdlib. No `psycopg`. No `infrastructure`.
 - `infrastructure/` implements Protocols defined in `domain/ports.py`.
 - `presentation/` is the composition root. No business logic.
 - `shared/` (logging, errors) is importable from every layer.
@@ -46,7 +46,7 @@ If your task needs to break a layer rule, **stop** and escalate to the `architec
 - No N+1 queries: bulk fetch per object kind, group by oid in Python
 - Async safety: never call `asyncio.run` inside library code; only the CLI/TUI wires the event loop
 - Domain models are frozen — never mutate; create a copy via `model_copy(update=...)`
-- Errors: use the hierarchy in `pgschemadiff.shared.errors`; never raise bare `Exception`
+- Errors: use the hierarchy in `shared.errors`; never raise bare `Exception`
 
 ## Workflow (every task)
 

@@ -2,20 +2,20 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.trigger import TriggerComparator
-from pgschemadiff.application.diff.engine import DiffEngine
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.trigger import TriggerComparator
+from application.diff.engine import DiffEngine
+from domain.database import Database
+from domain.delta import (
     AlterTriggerEnabled,
     CreateTrigger,
     DropTrigger,
     ReplaceTrigger,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.trigger import Trigger
-from pgschemadiff.shared.errors import DiffError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.table import Table
+from domain.trigger import Trigger
+from shared.errors import DiffError
 
 
 def _trigger(*, name: str = "items_audit", **updates: object) -> Trigger:

@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING
 
 from typer.testing import CliRunner
 
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.domain.delta import CreateSchema, DeltaSet
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.infrastructure.fs.migration_writer import FilesystemMigrationWriter
-from pgschemadiff.presentation.cli.main import app
+from application.migration.generate import generate_migration
+from domain.delta import CreateSchema, DeltaSet
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from infrastructure.fs.migration_writer import FilesystemMigrationWriter
+from presentation.cli.main import app
 
 if TYPE_CHECKING:
     from pathlib import Path

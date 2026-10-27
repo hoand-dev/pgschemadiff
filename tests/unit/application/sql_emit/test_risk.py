@@ -3,15 +3,15 @@ from typing import Literal
 
 import pytest
 
-from pgschemadiff.application.sql_emit.risk import (
+from application.sql_emit.risk import (
     RiskAssessment,
     RiskLevel,
     classify_risk,
     passes_risk_limit,
 )
-from pgschemadiff.domain.column import Column, GeneratedTiming, IdentitySpec
-from pgschemadiff.domain.composite_type import CompositeAttribute, CompositeType
-from pgschemadiff.domain.constraint import (
+from domain.column import Column, GeneratedTiming, IdentitySpec
+from domain.composite_type import CompositeAttribute, CompositeType
+from domain.constraint import (
     CheckConstraint,
     Constraint,
     ExclusionConstraint,
@@ -20,7 +20,7 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AddColumn,
     AddConstraint,
     AddDomainCheck,
@@ -78,16 +78,16 @@ from pgschemadiff.domain.delta import (
     SetColumnNullability,
     ValidateDomainCheck,
 )
-from pgschemadiff.domain.domain_type import DomainCheck, DomainType
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.function import Function, FunctionArgument
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
-from pgschemadiff.domain.view import View
+from domain.domain_type import DomainCheck, DomainType
+from domain.enum_type import EnumType
+from domain.extension import Extension
+from domain.function import Function, FunctionArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from domain.schema import Schema
+from domain.sequence import Sequence
+from domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
+from domain.view import View
 
 _SCHEMA_REF = ObjectRef(
     kind=ObjectKind.SCHEMA,

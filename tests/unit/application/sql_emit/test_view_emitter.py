@@ -2,18 +2,18 @@ from typing import Literal
 
 import pytest
 
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter, SqlStatement
-from pgschemadiff.application.sql_emit.registry import default_handlers
-from pgschemadiff.domain.delta import (
+from application.sql_emit.emitter import SqlEmitter, SqlStatement
+from application.sql_emit.registry import default_handlers
+from domain.delta import (
     AlterViewOwner,
     CreateView,
     DeltaSet,
     DropView,
     ReplaceView,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.view import View
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.view import View
+from shared.errors import MigrationError
 
 _VIEW_REF = ObjectRef(
     kind=ObjectKind.VIEW,

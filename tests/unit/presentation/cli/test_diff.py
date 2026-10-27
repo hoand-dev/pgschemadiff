@@ -10,21 +10,21 @@ import psycopg
 import pytest
 from typer.testing import CliRunner
 
-import pgschemadiff.presentation.cli.commands.diff as diff_command
-from pgschemadiff.application.diff.compare_schemas import SchemaComparisonResult
-from pgschemadiff.application.diff.renames import RenameAnnotations
-from pgschemadiff.application.migration.generate import assess_deltas
-from pgschemadiff.application.migration.render import target_label
-from pgschemadiff.application.sql_emit.risk import RiskAssessment, RiskLevel
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta.base import DeltaSet
-from pgschemadiff.domain.delta.schema import CreateExtension, CreateSchema, DropSchema
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.presentation import composition
-from pgschemadiff.presentation.cli.main import app
-from pgschemadiff.shared.errors import DiffError
+import presentation.cli.commands.diff as diff_command
+from application.diff.compare_schemas import SchemaComparisonResult
+from application.diff.renames import RenameAnnotations
+from application.migration.generate import assess_deltas
+from application.migration.render import target_label
+from application.sql_emit.risk import RiskAssessment, RiskLevel
+from domain.database import Database
+from domain.delta.base import DeltaSet
+from domain.delta.schema import CreateExtension, CreateSchema, DropSchema
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from presentation import composition
+from presentation.cli.main import app
+from shared.errors import DiffError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine

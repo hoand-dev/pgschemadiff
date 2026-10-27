@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from pgschemadiff.domain.composite_type import CompositeAttribute, CompositeType
-from pgschemadiff.domain.delta import (
+from domain.composite_type import CompositeAttribute, CompositeType
+from domain.delta import (
     AlterCompositeAddAttribute,
     AlterCompositeAttributeType,
     AlterCompositeDropAttribute,
@@ -11,7 +11,7 @@ from pgschemadiff.domain.delta import (
     DropCompositeType,
     ReplaceCompositeType,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
 def _composite() -> CompositeType:

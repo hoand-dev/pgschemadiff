@@ -11,7 +11,7 @@ import pytest
 @pytest.mark.unit
 def test_only_mock_module_imports_tui_mock() -> None:
     repository_root = Path(__file__).resolve().parents[3]
-    tui_root = repository_root / "src" / "pgschemadiff" / "presentation" / "tui"
+    tui_root = repository_root / "src" / "presentation" / "tui"
     violations: list[str] = []
 
     for source_path in tui_root.rglob("*.py"):

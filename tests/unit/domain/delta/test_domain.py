@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AddDomainCheck,
     AlterDomainAttrs,
     AlterDomainDefault,
@@ -12,8 +12,8 @@ from pgschemadiff.domain.delta import (
     ReplaceDomainType,
     ValidateDomainCheck,
 )
-from pgschemadiff.domain.domain_type import DomainCheck, DomainType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.domain_type import DomainCheck, DomainType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
 def _domain() -> DomainType:

@@ -35,7 +35,7 @@ which produce text already normalized by PostgreSQL itself.
   - Function bodies must be preserved verbatim from `pg_proc.prosrc` — no
     re-parsing (see ADR for function body normalization)
 - **Neutral:**
-  - Queries live in `src/pgschemadiff/infrastructure/postgres/catalog/*.sql`
+  - Queries live in `src/infrastructure/postgres/catalog/*.sql`
     loaded via `importlib.resources`.
 
 ## Alternatives considered

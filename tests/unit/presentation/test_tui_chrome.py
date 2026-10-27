@@ -13,40 +13,40 @@ from textual.content import Content
 from textual.geometry import Region
 from textual.widgets import ContentSwitcher, Label, Static, Tree
 
-import pgschemadiff.application.migration.generate as migration_generator
-import pgschemadiff.presentation.tui.views.overview as overview_module
-from pgschemadiff.application.diff.compare_schemas import SchemaComparisonResult
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import DeltaOp, DeltaSet
-from pgschemadiff.domain.delta.column import AlterColumnType
-from pgschemadiff.domain.delta.enum import ReplaceEnumLabels
-from pgschemadiff.domain.delta.materialized_view import ReplaceMaterializedView
-from pgschemadiff.domain.delta.table import AlterTableAttrs, CreateTable, DropTable
-from pgschemadiff.domain.delta.view import ReplaceView
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.domain.models import ConnectionInfo, Profile
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.view import View
-from pgschemadiff.presentation.composition import TuiDependencies
-from pgschemadiff.presentation.tui import PgsdApp
-from pgschemadiff.presentation.tui.screens.main import MainScreen
-from pgschemadiff.presentation.tui.views._common import DiffRequested, SectionHeader
-from pgschemadiff.presentation.tui.views.diff import DiffView
-from pgschemadiff.presentation.tui.views.overview import OverviewView, _object_name
-from pgschemadiff.presentation.tui.widgets import Cmdbar, HeaderBar, Statusbar
+import application.migration.generate as migration_generator
+import presentation.tui.views.overview as overview_module
+from application.diff.compare_schemas import SchemaComparisonResult
+from domain.column import Column
+from domain.database import Database
+from domain.delta import DeltaOp, DeltaSet
+from domain.delta.column import AlterColumnType
+from domain.delta.enum import ReplaceEnumLabels
+from domain.delta.materialized_view import ReplaceMaterializedView
+from domain.delta.table import AlterTableAttrs, CreateTable, DropTable
+from domain.delta.view import ReplaceView
+from domain.enum_type import EnumType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.materialized_view import MaterializedView
+from domain.models import ConnectionInfo, Profile
+from domain.schema import Schema
+from domain.table import Table
+from domain.view import View
+from presentation.composition import TuiDependencies
+from presentation.tui import PgsdApp
+from presentation.tui.screens.main import MainScreen
+from presentation.tui.views._common import DiffRequested, SectionHeader
+from presentation.tui.views.diff import DiffView
+from presentation.tui.views.overview import OverviewView, _object_name
+from presentation.tui.widgets import Cmdbar, HeaderBar, Statusbar
 
 if TYPE_CHECKING:
     from textual.message import Message
     from textual.pilot import Pilot
 
-    from pgschemadiff.application.migration.ports import BundleReader, MigrationWriter
-    from pgschemadiff.domain.delta.base import DeltaBase
-    from pgschemadiff.infrastructure.config.yaml_loader import ProfileLoader
-    from pgschemadiff.presentation.composition import ExecutorFactory, InspectorScope
+    from application.migration.ports import BundleReader, MigrationWriter
+    from domain.delta.base import DeltaBase
+    from infrastructure.config.yaml_loader import ProfileLoader
+    from presentation.composition import ExecutorFactory, InspectorScope
 
 
 def _ref(kind: ObjectKind, name: str, *, schema: str = "public") -> ObjectRef:

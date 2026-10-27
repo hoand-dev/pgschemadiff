@@ -8,12 +8,12 @@ from typing import TYPE_CHECKING
 import psycopg
 import pytest
 
-from pgschemadiff.domain.identity import QualifiedName
-from pgschemadiff.infrastructure.postgres.inspector import PgCatalogInspector
-from pgschemadiff.infrastructure.postgres.pool import Pool
+from domain.identity import QualifiedName
+from infrastructure.postgres.inspector import PgCatalogInspector
+from infrastructure.postgres.pool import Pool
 
 if TYPE_CHECKING:
-    from pgschemadiff.domain.database import Database
+    from domain.database import Database
 
 
 @pytest.mark.integration

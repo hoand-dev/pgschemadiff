@@ -2,22 +2,22 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.policy import PolicyComparator
-from pgschemadiff.application.diff.comparators.table import TableComparator
-from pgschemadiff.application.diff.engine import Comparator, DiffEngine
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.policy import PolicyComparator
+from application.diff.comparators.table import TableComparator
+from application.diff.engine import Comparator, DiffEngine
+from domain.database import Database
+from domain.delta import (
     AlterPolicy,
     AlterTableAttrs,
     CreatePolicy,
     DropPolicy,
     ReplacePolicy,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.policy import Policy
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.shared.errors import DiffError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.policy import Policy
+from domain.schema import Schema
+from domain.table import Table
+from shared.errors import DiffError
 
 
 def _policy(name: str = "items_policy", **updates: object) -> Policy:

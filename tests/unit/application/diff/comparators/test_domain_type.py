@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.domain_type import DomainTypeComparator
-from pgschemadiff.application.diff.engine import DiffEngine
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.domain_type import DomainTypeComparator
+from application.diff.engine import DiffEngine
+from domain.database import Database
+from domain.delta import (
     AddDomainCheck,
     AlterDomainAttrs,
     AlterDomainDefault,
@@ -16,10 +16,10 @@ from pgschemadiff.domain.delta import (
     ReplaceDomainType,
     ValidateDomainCheck,
 )
-from pgschemadiff.domain.domain_type import DomainCheck, DomainType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.shared.errors import DiffError
+from domain.domain_type import DomainCheck, DomainType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from shared.errors import DiffError
 
 
 def _domain(

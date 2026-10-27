@@ -2,20 +2,20 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pgschemadiff.application.diff.comparators.function import FunctionComparator
-from pgschemadiff.application.diff.comparators.procedure import ProcedureComparator
-from pgschemadiff.application.diff.engine import DiffEngine
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.function import FunctionComparator
+from application.diff.comparators.procedure import ProcedureComparator
+from application.diff.engine import DiffEngine
+from domain.database import Database
+from domain.delta import (
     AlterProcedureOwner,
     CreateProcedure,
     ReplaceFunction,
     ReplaceProcedure,
 )
-from pgschemadiff.domain.function import Function, FunctionArgument
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.procedure import Procedure, ProcedureArgument
-from pgschemadiff.domain.schema import Schema
+from domain.function import Function, FunctionArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.procedure import Procedure, ProcedureArgument
+from domain.schema import Schema
 
 
 def _procedure(

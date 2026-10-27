@@ -5,8 +5,8 @@ from __future__ import annotations
 import psycopg
 import pytest
 
-from pgschemadiff.application.migration.ports import BundleHistory, UnitHistory
-from pgschemadiff.infrastructure.postgres.applier import (
+from application.migration.ports import BundleHistory, UnitHistory
+from infrastructure.postgres.applier import (
     _MAX_TIMEOUT_MS,
     _check_history_layout,
     _map_history_rows,
@@ -15,7 +15,7 @@ from pgschemadiff.infrastructure.postgres.applier import (
     _validate_timeout_ms,
     open_executor,
 )
-from pgschemadiff.shared.errors import ApplyMigrationError
+from shared.errors import ApplyMigrationError
 
 
 @pytest.mark.unit

@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.infrastructure.postgres.inspector`` (task P1-INFRA-05).
+"""Unit tests for ``infrastructure.postgres.inspector`` (task P1-INFRA-05).
 
 These tests do NOT require a live PostgreSQL instance.  They verify:
 
@@ -24,9 +24,9 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.column import GeneratedTiming, IdentitySpec
-from pgschemadiff.domain.composite_type import CompositeAttribute
-from pgschemadiff.domain.constraint import (
+from domain.column import GeneratedTiming, IdentitySpec
+from domain.composite_type import CompositeAttribute
+from domain.constraint import (
     CheckConstraint,
     ConstraintDeferrability,
     ExclusionConstraint,
@@ -36,17 +36,17 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.domain_type import DomainCheck
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import IndexMethod, NullsOrder, SortOrder
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.domain.policy import Policy, PolicyCommand
-from pgschemadiff.domain.ports import SchemaInspector
-from pgschemadiff.domain.table import PartitionStrategy
-from pgschemadiff.domain.trigger import Trigger
-from pgschemadiff.domain.view import View
-from pgschemadiff.infrastructure.postgres.inspector import (
+from domain.database import Database
+from domain.domain_type import DomainCheck
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import IndexMethod, NullsOrder, SortOrder
+from domain.materialized_view import MaterializedView
+from domain.policy import Policy, PolicyCommand
+from domain.ports import SchemaInspector
+from domain.table import PartitionStrategy
+from domain.trigger import Trigger
+from domain.view import View
+from infrastructure.postgres.inspector import (
     PgCatalogInspector,
     _build_partition_info,
     _build_partition_of,
@@ -69,7 +69,7 @@ from pgschemadiff.infrastructure.postgres.inspector import (
     _parse_key_column_entry,
     _split_top_level_commas,
 )
-from pgschemadiff.shared.errors import InspectionError
+from shared.errors import InspectionError
 
 # ---------------------------------------------------------------------------
 # Row factories — mimic namedtuple_row output

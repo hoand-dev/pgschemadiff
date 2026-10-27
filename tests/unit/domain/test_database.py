@@ -1,19 +1,19 @@
-"""Unit tests for ``pgschemadiff.domain.database`` (task P1-DOM-07)."""
+"""Unit tests for ``domain.database`` (task P1-DOM-07)."""
 
 from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.composite_type import CompositeType
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
+from domain.column import Column
+from domain.composite_type import CompositeType
+from domain.database import Database
+from domain.enum_type import EnumType
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn
+from domain.schema import Schema
+from domain.table import Table
 
 # ---------------------------------------------------------------------------
 # Helpers

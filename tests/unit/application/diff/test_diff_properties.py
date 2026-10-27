@@ -8,24 +8,24 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from pgschemadiff.application.diff.comparators import (
+from application.diff.comparators import (
     ColumnComparator,
     ConstraintComparator,
     SchemaComparator,
     TableComparator,
 )
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.application.diff.engine import DiffEngine
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
+from application.diff.dependencies import order_deltas
+from application.diff.engine import DiffEngine
+from domain.column import Column
+from domain.database import Database
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.table import Table
 
 if TYPE_CHECKING:
     from hypothesis.strategies import DrawFn, SearchStrategy
 
-    from pgschemadiff.domain.delta import DeltaSet
+    from domain.delta import DeltaSet
 
 
 _IDENTIFIER: SearchStrategy[str] = st.text(

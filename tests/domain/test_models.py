@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.models import ConnectionInfo, Profile
+from domain.models import ConnectionInfo, Profile
 
 
 def _conn(

@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from pgschemadiff.application.migration.history import (
+from application.migration.history import (
     MigrationHistoryRun,
     MigrationHistoryUnit,
     list_migration_history,

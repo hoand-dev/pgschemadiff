@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 
-from pgschemadiff.application.migration.apply import (
+from application.migration.apply import (
     ApplyEvent,
     ApplyResult,
     RunCancelled,
@@ -19,9 +19,9 @@ from pgschemadiff.application.migration.apply import (
     UnitStarted,
     apply_migration,
 )
-from pgschemadiff.application.migration.bundle import BundleUnit, ValidatedBundle, load_bundle
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.migration.ports import (
+from application.migration.bundle import BundleUnit, ValidatedBundle, load_bundle
+from application.migration.generate import generate_migration
+from application.migration.ports import (
     BundleHistory,
     MigrationExecutor,
     RunFailure,
@@ -32,15 +32,15 @@ from pgschemadiff.application.migration.ports import (
     UnitHistory,
     UnitStatus,
 )
-from pgschemadiff.application.migration.render import render_bundle
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.delta import CreateIndex, CreateSchema, CreateTable, DeltaBase, DeltaSet
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.shared.errors import ApplyMigrationError, RiskGateError
+from application.migration.render import render_bundle
+from application.sql_emit.risk import RiskLevel
+from domain.column import Column
+from domain.delta import CreateIndex, CreateSchema, CreateTable, DeltaBase, DeltaSet
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from domain.schema import Schema
+from domain.table import Table
+from shared.errors import ApplyMigrationError, RiskGateError
 
 _FINGERPRINT = "sha256:" + "0" * 64
 

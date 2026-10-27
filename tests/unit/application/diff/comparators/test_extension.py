@@ -1,10 +1,10 @@
 import pytest
 
-from pgschemadiff.application.diff.comparators import ExtensionComparator
-from pgschemadiff.domain.delta.schema import AlterExtension, CreateExtension, DropExtension
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.shared.errors import DiffError
+from application.diff.comparators import ExtensionComparator
+from domain.delta.schema import AlterExtension, CreateExtension, DropExtension
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from shared.errors import DiffError
 
 
 def _extension(

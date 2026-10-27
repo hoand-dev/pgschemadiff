@@ -9,17 +9,22 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PACKAGE_ROOT = PROJECT_ROOT / "src" / "pgschemadiff"
-CATALOG_ROOT = PACKAGE_ROOT / "infrastructure" / "postgres" / "catalog"
-TUI_ROOT = PACKAGE_ROOT / "presentation" / "tui"
+SOURCE_ROOT = PROJECT_ROOT / "src"
+PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared")
+CATALOG_ROOT = SOURCE_ROOT / "infrastructure" / "postgres" / "catalog"
+TUI_ROOT = SOURCE_ROOT / "presentation" / "tui"
 CONSOLE_SCRIPTS = ("pgsd", "pgschemadiff")
 
 
 def _required_package_files() -> set[str]:
-    files = {path.relative_to(PACKAGE_ROOT).as_posix() for path in PACKAGE_ROOT.rglob("*.py")}
-    files.update(path.relative_to(PACKAGE_ROOT).as_posix() for path in CATALOG_ROOT.rglob("*.sql"))
-    files.update(path.relative_to(PACKAGE_ROOT).as_posix() for path in TUI_ROOT.rglob("*.tcss"))
-    files.add("py.typed")
+    files = {
+        path.relative_to(SOURCE_ROOT).as_posix()
+        for package in PACKAGES
+        for path in (SOURCE_ROOT / package).rglob("*.py")
+    }
+    files.update(path.relative_to(SOURCE_ROOT).as_posix() for path in CATALOG_ROOT.rglob("*.sql"))
+    files.update(path.relative_to(SOURCE_ROOT).as_posix() for path in TUI_ROOT.rglob("*.tcss"))
+    files.update(f"{package}/py.typed" for package in PACKAGES)
     return files
 
 
@@ -42,9 +47,8 @@ def _check_wheel(path: Path, required_files: set[str], violations: list[str]) ->
             names = wheel.namelist()
             name_set = set(names)
             for required in sorted(required_files):
-                wheel_path = f"pgschemadiff/{required}"
-                if wheel_path not in name_set:
-                    violations.append(f"{path.name}: missing required file {wheel_path}")
+                if required not in name_set:
+                    violations.append(f"{path.name}: missing required file {required}")
 
             entry_points_files = sorted(
                 name for name in names if name.endswith(".dist-info/entry_points.txt")
@@ -82,7 +86,7 @@ def _check_sdist(path: Path, required_files: set[str], violations: list[str]) ->
             else:
                 root = roots[0]
                 required_sdist_files = {"pyproject.toml", "README.md", "LICENSE"}
-                required_sdist_files.update(f"src/pgschemadiff/{name}" for name in required_files)
+                required_sdist_files.update(f"src/{name}" for name in required_files)
                 for required in sorted(required_sdist_files):
                     sdist_path = f"{root}/{required}"
                     if sdist_path not in name_set:

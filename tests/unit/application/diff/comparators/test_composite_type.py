@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.composite_type import CompositeTypeComparator
-from pgschemadiff.application.diff.engine import DiffEngine
-from pgschemadiff.domain.composite_type import CompositeAttribute, CompositeType
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.composite_type import CompositeTypeComparator
+from application.diff.engine import DiffEngine
+from domain.composite_type import CompositeAttribute, CompositeType
+from domain.database import Database
+from domain.delta import (
     AlterCompositeAddAttribute,
     AlterCompositeAttributeType,
     AlterCompositeDropAttribute,
@@ -15,9 +15,9 @@ from pgschemadiff.domain.delta import (
     DropCompositeType,
     ReplaceCompositeType,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.shared.errors import DiffError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from shared.errors import DiffError
 
 
 def _type(

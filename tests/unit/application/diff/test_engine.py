@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.application.diff.engine`` (task P2-DIFF-01).
+"""Unit tests for ``application.diff.engine`` (task P2-DIFF-01).
 
 Covers:
 - ``Comparator`` Protocol structural checks (runtime_checkable isinstance)
@@ -23,16 +23,16 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-import pgschemadiff.application.diff as _diff_pkg
-from pgschemadiff.application.diff import Comparator, DiffEngine
-from pgschemadiff.application.diff.engine import _fetch_objects_for_kind
-from pgschemadiff.application.diff.ignore import IgnoreRules
+import application.diff as _diff_pkg
+from application.diff import Comparator, DiffEngine
+from application.diff.engine import _fetch_objects_for_kind
+from application.diff.ignore import IgnoreRules
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from domain.column import Column
+from domain.database import Database
+from domain.delta import (
     CreateIndex,
     CreateSchema,
     CreateTable,
@@ -41,12 +41,12 @@ from pgschemadiff.domain.delta import (
     DropSchema,
     DropTable,
 )
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.shared.errors import DiffError
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn
+from domain.schema import Schema
+from domain.table import Table
+from shared.errors import DiffError
 
 # ---------------------------------------------------------------------------
 # Domain object factories
@@ -779,14 +779,14 @@ def test_fetch_empty_db_returns_empty_dicts() -> None:
 
 @pytest.mark.unit
 def test_comparator_exported_from_package() -> None:
-    """``Comparator`` must be importable from ``pgschemadiff.application.diff``."""
+    """``Comparator`` must be importable from ``application.diff``."""
     assert hasattr(_diff_pkg, "Comparator")
     assert _diff_pkg.Comparator is Comparator
 
 
 @pytest.mark.unit
 def test_diff_engine_exported_from_package() -> None:
-    """``DiffEngine`` must be importable from ``pgschemadiff.application.diff``."""
+    """``DiffEngine`` must be importable from ``application.diff``."""
     assert hasattr(_diff_pkg, "DiffEngine")
     assert _diff_pkg.DiffEngine is DiffEngine
 

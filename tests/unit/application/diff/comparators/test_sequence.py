@@ -4,20 +4,20 @@ from typing import Literal
 
 import pytest
 
-from pgschemadiff.application.diff import DiffEngine
-from pgschemadiff.application.diff.comparators import SequenceComparator
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta.sequence import (
+from application.diff import DiffEngine
+from application.diff.comparators import SequenceComparator
+from domain.database import Database
+from domain.delta.sequence import (
     AlterSequenceOptions,
     AlterSequenceOwnedBy,
     AlterSequenceOwner,
     CreateSequence,
     DropSequence,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.shared.errors import DiffError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.sequence import Sequence
+from shared.errors import DiffError
 
 
 def _ref(kind: ObjectKind, name: str) -> ObjectRef:

@@ -4,18 +4,18 @@ from typing import Literal
 
 import pytest
 
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.sql_emit.risk import RiskLevel, classify_risk
-from pgschemadiff.domain.delta import (
+from application.migration.generate import generate_migration
+from application.sql_emit.risk import RiskLevel, classify_risk
+from domain.delta import (
     AlterTriggerEnabled,
     CreateTrigger,
     DeltaSet,
     DropTrigger,
     ReplaceTrigger,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.trigger import Trigger
-from pgschemadiff.shared.errors import RiskGateError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.trigger import Trigger
+from shared.errors import RiskGateError
 
 
 def _trigger(

@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.composite_type import CompositeAttribute, CompositeType
-from pgschemadiff.domain.constraint import (
+from application.diff.dependencies import order_deltas
+from domain.column import Column
+from domain.composite_type import CompositeAttribute, CompositeType
+from domain.constraint import (
     CheckConstraint,
     Constraint,
     ExclusionConstraint,
@@ -14,47 +14,47 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta.base import DeltaSet
-from pgschemadiff.domain.delta.column import (
+from domain.delta.base import DeltaSet
+from domain.delta.column import (
     AddColumn,
     AlterColumnType,
     DropColumn,
     RenameColumn,
     SetColumnDefault,
 )
-from pgschemadiff.domain.delta.composite_type import (
+from domain.delta.composite_type import (
     AlterCompositeAddAttribute,
     AlterCompositeAttributeType,
     AlterCompositeDropAttribute,
     CreateCompositeType,
     DropCompositeType,
 )
-from pgschemadiff.domain.delta.constraint import AddConstraint, DropConstraint
-from pgschemadiff.domain.delta.domain_type import CreateDomain, DropDomain
-from pgschemadiff.domain.delta.enum import AddEnumValue, CreateEnum, DropEnum
-from pgschemadiff.domain.delta.function import CreateFunction, DropFunction
-from pgschemadiff.domain.delta.index import CreateIndex, DropIndex, ReplaceIndex
-from pgschemadiff.domain.delta.procedure import CreateProcedure, DropProcedure
-from pgschemadiff.domain.delta.schema import (
+from domain.delta.constraint import AddConstraint, DropConstraint
+from domain.delta.domain_type import CreateDomain, DropDomain
+from domain.delta.enum import AddEnumValue, CreateEnum, DropEnum
+from domain.delta.function import CreateFunction, DropFunction
+from domain.delta.index import CreateIndex, DropIndex, ReplaceIndex
+from domain.delta.procedure import CreateProcedure, DropProcedure
+from domain.delta.schema import (
     AlterExtension,
     CreateExtension,
     CreateSchema,
     DropExtension,
     DropSchema,
 )
-from pgschemadiff.domain.delta.table import CreateTable, DropTable, RenameTable
-from pgschemadiff.domain.delta.view import CreateView, DropView
-from pgschemadiff.domain.domain_type import DomainType
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.function import Function, FunctionArgument
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn
-from pgschemadiff.domain.procedure import Procedure, ProcedureArgument
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import PartitionOf, Table
-from pgschemadiff.domain.view import View
+from domain.delta.table import CreateTable, DropTable, RenameTable
+from domain.delta.view import CreateView, DropView
+from domain.domain_type import DomainType
+from domain.enum_type import EnumType
+from domain.extension import Extension
+from domain.function import Function, FunctionArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn
+from domain.procedure import Procedure, ProcedureArgument
+from domain.schema import Schema
+from domain.sequence import Sequence
+from domain.table import PartitionOf, Table
+from domain.view import View
 
 
 def _ref(kind: ObjectKind, name: str, *, namespace: str = "public") -> ObjectRef:

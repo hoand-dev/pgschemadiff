@@ -12,19 +12,19 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.migration.ports import MigrationWriter
-from pgschemadiff.application.migration.render import render_bundle
-from pgschemadiff.domain.delta import DeltaSet
-from pgschemadiff.infrastructure.fs import migration_writer as writer_module
-from pgschemadiff.infrastructure.fs.migration_writer import FilesystemMigrationWriter
-from pgschemadiff.shared.errors import MigrationError
+from application.migration.generate import generate_migration
+from application.migration.ports import MigrationWriter
+from application.migration.render import render_bundle
+from domain.delta import DeltaSet
+from infrastructure.fs import migration_writer as writer_module
+from infrastructure.fs.migration_writer import FilesystemMigrationWriter
+from shared.errors import MigrationError
 
 if TYPE_CHECKING:
     from pathlib import Path
     from typing import BinaryIO
 
-    from pgschemadiff.application.migration.model import MigrationPlan
+    from application.migration.model import MigrationPlan
 
 _CREATED_AT = datetime(2026, 10, 24, 12, 30, 45, tzinfo=UTC)
 _FINGERPRINT = "sha256:" + "0" * 64

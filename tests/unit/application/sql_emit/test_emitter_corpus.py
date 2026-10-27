@@ -3,15 +3,15 @@ from typing import cast
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter
-from pgschemadiff.application.sql_emit.quoting import quote_ident, quote_qualified
-from pgschemadiff.application.sql_emit.registry import default_handlers
-from pgschemadiff.application.sql_emit.risk import _SUPPORTED_DELTA_TYPES
-from pgschemadiff.application.sql_emit.transaction import split_units
-from pgschemadiff.domain.column import Column, GeneratedTiming, IdentitySpec
-from pgschemadiff.domain.composite_type import CompositeAttribute, CompositeType
-from pgschemadiff.domain.constraint import (
+from application.diff.dependencies import order_deltas
+from application.sql_emit.emitter import SqlEmitter
+from application.sql_emit.quoting import quote_ident, quote_qualified
+from application.sql_emit.registry import default_handlers
+from application.sql_emit.risk import _SUPPORTED_DELTA_TYPES
+from application.sql_emit.transaction import split_units
+from domain.column import Column, GeneratedTiming, IdentitySpec
+from domain.composite_type import CompositeAttribute, CompositeType
+from domain.constraint import (
     CheckConstraint,
     ConstraintDeferrability,
     ExclusionConstraint,
@@ -22,7 +22,7 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AddColumn,
     AddConstraint,
     AddDomainCheck,
@@ -97,21 +97,21 @@ from pgschemadiff.domain.delta import (
     SetColumnNullability,
     ValidateDomainCheck,
 )
-from pgschemadiff.domain.domain_type import DomainCheck, DomainType
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.function import Function, FunctionArgument
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod, SortOrder
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.domain.policy import Policy, PolicyCommand
-from pgschemadiff.domain.procedure import Procedure, ProcedureArgument
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
-from pgschemadiff.domain.trigger import Trigger
-from pgschemadiff.domain.view import View
-from pgschemadiff.shared.errors import MigrationError
+from domain.domain_type import DomainCheck, DomainType
+from domain.enum_type import EnumType
+from domain.extension import Extension
+from domain.function import Function, FunctionArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod, SortOrder
+from domain.materialized_view import MaterializedView
+from domain.policy import Policy, PolicyCommand
+from domain.procedure import Procedure, ProcedureArgument
+from domain.schema import Schema
+from domain.sequence import Sequence
+from domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
+from domain.trigger import Trigger
+from domain.view import View
+from shared.errors import MigrationError
 
 
 def _schema_ref(name: str) -> ObjectRef:

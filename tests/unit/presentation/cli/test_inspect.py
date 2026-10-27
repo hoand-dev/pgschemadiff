@@ -4,9 +4,9 @@ import psycopg
 import pytest
 from typer.testing import CliRunner
 
-import pgschemadiff.presentation.cli.commands.inspect as inspect_command
-from pgschemadiff.presentation.cli.main import app
-from pgschemadiff.shared.errors import InspectionError
+import presentation.cli.commands.inspect as inspect_command
+from presentation.cli.main import app
+from shared.errors import InspectionError
 
 
 class _FakePool:

@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.domain.delta.column`` (task P2-DOM-01c).
+"""Unit tests for ``domain.delta.column`` (task P2-DOM-01c).
 
 Covers:
 - Construction of each concrete column-level delta subclass
@@ -13,7 +13,7 @@ Covers:
 - Discriminated-union round-trip via ``TypeAdapter[ColumnDelta]``
   (``model_validate`` / ``model_dump`` selects the right subclass by ``kind``)
 - Wrong-kind rejection via the TypeAdapter
-- Package-level re-export (``from pgschemadiff.domain.delta import …``)
+- Package-level re-export (``from domain.delta import …``)
 - ``SetColumnDefault`` semantics: None means DROP DEFAULT, not "unchanged"
 - ``SetColumnNullability``: nullable=True means DROP NOT NULL, nullable=False means SET NOT NULL
 """
@@ -23,8 +23,8 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.delta import (
+from domain.column import Column
+from domain.delta import (
     AddColumn,
     AlterColumnType,
     ColumnDelta,
@@ -33,8 +33,8 @@ from pgschemadiff.domain.delta import (
     SetColumnDefault,
     SetColumnNullability,
 )
-from pgschemadiff.domain.delta.base import DeltaOp
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.delta.base import DeltaOp
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 # ---------------------------------------------------------------------------
 # Shared helpers / fixtures
@@ -928,41 +928,41 @@ def test_column_delta_type_adapter_selects_rename(email_ref: ObjectRef) -> None:
 
 @pytest.mark.unit
 def test_package_exports_add_column() -> None:
-    """AddColumn is importable from pgschemadiff.domain.delta."""
+    """AddColumn is importable from domain.delta."""
     assert issubclass(AddColumn, object)
 
 
 @pytest.mark.unit
 def test_package_exports_drop_column() -> None:
-    """DropColumn is importable from pgschemadiff.domain.delta."""
+    """DropColumn is importable from domain.delta."""
     assert issubclass(DropColumn, object)
 
 
 @pytest.mark.unit
 def test_package_exports_alter_column_type() -> None:
-    """AlterColumnType is importable from pgschemadiff.domain.delta."""
+    """AlterColumnType is importable from domain.delta."""
     assert issubclass(AlterColumnType, object)
 
 
 @pytest.mark.unit
 def test_package_exports_set_column_default() -> None:
-    """SetColumnDefault is importable from pgschemadiff.domain.delta."""
+    """SetColumnDefault is importable from domain.delta."""
     assert issubclass(SetColumnDefault, object)
 
 
 @pytest.mark.unit
 def test_package_exports_set_column_nullability() -> None:
-    """SetColumnNullability is importable from pgschemadiff.domain.delta."""
+    """SetColumnNullability is importable from domain.delta."""
     assert issubclass(SetColumnNullability, object)
 
 
 @pytest.mark.unit
 def test_package_exports_rename_column() -> None:
-    """RenameColumn is importable from pgschemadiff.domain.delta."""
+    """RenameColumn is importable from domain.delta."""
     assert issubclass(RenameColumn, object)
 
 
 @pytest.mark.unit
 def test_package_exports_column_delta() -> None:
-    """ColumnDelta is importable from pgschemadiff.domain.delta (verified via top-level import)."""
+    """ColumnDelta is importable from domain.delta (verified via top-level import)."""
     assert ColumnDelta is not None

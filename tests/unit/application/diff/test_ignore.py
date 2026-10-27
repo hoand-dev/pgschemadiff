@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff import IgnoreRules
-from pgschemadiff.domain.delta import (
+from application.diff import IgnoreRules
+from domain.delta import (
     AlterColumnType,
     AlterExtension,
     AlterTableAttrs,
@@ -14,7 +14,7 @@ from pgschemadiff.domain.delta import (
     SetColumnDefault,
     SetColumnNullability,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
 def _table_ref(name: str = "users") -> ObjectRef:

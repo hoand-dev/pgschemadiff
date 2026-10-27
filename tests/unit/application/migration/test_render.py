@@ -7,15 +7,15 @@ from importlib.metadata import version
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-import pgschemadiff.application.migration.render as migration_render
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.migration.model import MigrationPlan
-from pgschemadiff.application.migration.render import render_bundle
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.application.sql_emit.transaction import TransactionUnit
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import PrimaryKeyConstraint
-from pgschemadiff.domain.delta import (
+import application.migration.render as migration_render
+from application.migration.generate import generate_migration
+from application.migration.model import MigrationPlan
+from application.migration.render import render_bundle
+from application.sql_emit.emitter import SqlStatement
+from application.sql_emit.transaction import TransactionUnit
+from domain.column import Column
+from domain.constraint import PrimaryKeyConstraint
+from domain.delta import (
     AddConstraint,
     AlterTableAttrs,
     CreateIndex,
@@ -24,11 +24,11 @@ from pgschemadiff.domain.delta import (
     DeltaBase,
     DeltaSet,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from domain.schema import Schema
+from domain.table import Table
+from shared.errors import MigrationError
 
 _CREATED_AT = datetime(2026, 10, 24, 12, 30, 45, tzinfo=UTC)
 _SOURCE_FINGERPRINT = f"sha256:{'1' * 64}"

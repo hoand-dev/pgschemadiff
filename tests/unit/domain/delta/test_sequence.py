@@ -3,15 +3,15 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.delta import DeltaSet
-from pgschemadiff.domain.delta.sequence import (
+from domain.delta import DeltaSet
+from domain.delta.sequence import (
     AlterSequenceOptions,
     AlterSequenceOwnedBy,
     CreateSequence,
     DropSequence,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.sequence import Sequence
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.sequence import Sequence
 
 
 def _ref(kind: ObjectKind, name: str) -> ObjectRef:

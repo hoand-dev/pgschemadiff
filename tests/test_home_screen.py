@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from pgschemadiff.presentation.app import PgSchemaDiffApp
+from presentation.app import PgSchemaDiffApp
 
 
 @pytest.fixture
@@ -33,7 +33,7 @@ def app_with_profiles(tmp_path):
 async def test_app_starts_with_home_screen(app_with_profiles):
     async with app_with_profiles.run_test() as pilot:
         await pilot.pause()
-        from pgschemadiff.presentation.screens.home import HomeScreen
+        from presentation.screens.home import HomeScreen
         assert isinstance(pilot.app.screen, HomeScreen)
 
 
@@ -61,13 +61,13 @@ async def test_navigate_down_updates_detail(app_with_profiles):
 async def test_delete_opens_confirm_dialog(app_with_profiles):
     async with app_with_profiles.run_test() as pilot:
         await pilot.pause()
-        from pgschemadiff.presentation.screens.home import HomeScreen
+        from presentation.screens.home import HomeScreen
         assert isinstance(pilot.app.screen, HomeScreen)
 
         await pilot.press("d")
         await pilot.pause()
 
-        from pgschemadiff.presentation.widgets.confirm_dialog import ConfirmDialog
+        from presentation.widgets.confirm_dialog import ConfirmDialog
         assert isinstance(pilot.app.screen, ConfirmDialog)
 
 
@@ -83,6 +83,6 @@ async def test_cancel_delete_keeps_profiles(app_with_profiles):
         await pilot.press("escape")
         await pilot.pause()
 
-        from pgschemadiff.presentation.screens.home import HomeScreen
+        from presentation.screens.home import HomeScreen
         assert isinstance(pilot.app.screen, HomeScreen)
         assert len(pilot.app.screen.query_one(ListView)) == initial_count

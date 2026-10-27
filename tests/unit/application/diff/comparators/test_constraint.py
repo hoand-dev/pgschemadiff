@@ -24,9 +24,9 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.constraint import ConstraintComparator
-from pgschemadiff.application.diff.renames import RenameAnnotations
-from pgschemadiff.domain.constraint import (
+from application.diff.comparators.constraint import ConstraintComparator
+from application.diff.renames import RenameAnnotations
+from domain.constraint import (
     CheckConstraint,
     Constraint,
     ConstraintDeferrability,
@@ -38,8 +38,8 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta.constraint import AddConstraint, DropConstraint
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.delta.constraint import AddConstraint, DropConstraint
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 # ---------------------------------------------------------------------------
 # Shared fixtures

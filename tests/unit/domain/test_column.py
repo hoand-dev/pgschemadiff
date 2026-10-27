@@ -1,11 +1,11 @@
-"""Unit tests for ``pgschemadiff.domain.column`` (task P1-DOM-02)."""
+"""Unit tests for ``domain.column`` (task P1-DOM-02)."""
 
 from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.column import Column, GeneratedTiming, IdentitySpec
+from domain.column import Column, GeneratedTiming, IdentitySpec
 
 # ---------------------------------------------------------------------------
 # GeneratedTiming

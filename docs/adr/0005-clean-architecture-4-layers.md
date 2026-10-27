@@ -14,7 +14,7 @@ domain.
 ## Decision
 
 We adopt **Clean Architecture** with four layers, packaged as four
-sub-packages under `src/pgschemadiff/`:
+top-level packages in `src/` (layout per ADR-0013):
 
 ```
 presentation/   ← Textual TUI, typer CLI                       (composition root)
@@ -31,7 +31,7 @@ from any layer.
 1. Layered: `presentation → infrastructure → application → domain` (one-way)
 2. Domain layer forbids `psycopg`, `asyncio`, `anyio`, `textual`, `typer`,
    `click`
-3. Application forbids `pgschemadiff.infrastructure` and `psycopg`
+3. Application forbids `infrastructure` and `psycopg`
 4. Domain forbids any sibling layer
 
 CI runs `lint-imports` on every commit.

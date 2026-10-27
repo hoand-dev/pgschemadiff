@@ -5,11 +5,11 @@ from typing import Literal
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
+from domain.column import Column
+from domain.database import Database
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.sequence import Sequence
 
 
 def _ref(kind: ObjectKind, name: str, namespace: str = "public") -> ObjectRef:

@@ -8,25 +8,25 @@ import psycopg
 import pytest
 from typer.testing import CliRunner
 
-import pgschemadiff.presentation.cli.commands.generate as generate_command
-from pgschemadiff.application.diff.compare_schemas import SchemaComparisonResult
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import CreateSchema, DeltaSet, DropSchema
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.presentation import composition
-from pgschemadiff.presentation.cli.main import app
-from pgschemadiff.shared.errors import DiffError, InspectionError
+import presentation.cli.commands.generate as generate_command
+from application.diff.compare_schemas import SchemaComparisonResult
+from application.diff.fingerprint import schema_fingerprint
+from application.migration.generate import generate_migration
+from application.sql_emit.risk import RiskLevel
+from domain.database import Database
+from domain.delta import CreateSchema, DeltaSet, DropSchema
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from presentation import composition
+from presentation.cli.main import app
+from shared.errors import DiffError, InspectionError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
     from pathlib import Path
     from typing import Any
 
-    from pgschemadiff.application.migration.model import MigrationPlan
+    from application.migration.model import MigrationPlan
 
 
 def test_generate_help_exposes_arguments_and_options() -> None:

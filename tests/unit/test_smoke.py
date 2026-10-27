@@ -5,16 +5,15 @@ from __future__ import annotations
 import pytest
 from typer.testing import CliRunner
 
-import pgschemadiff
-from pgschemadiff.presentation.cli.main import app
-from pgschemadiff.shared import errors
-from pgschemadiff.shared import logging as log_module
+from presentation.cli.main import app
+from shared import errors, version
+from shared import logging as log_module
 
 
 @pytest.mark.unit
 def test_package_has_version() -> None:
-    assert isinstance(pgschemadiff.__version__, str)
-    assert pgschemadiff.__version__ != ""
+    assert isinstance(version.__version__, str)
+    assert version.__version__ != ""
 
 
 @pytest.mark.unit

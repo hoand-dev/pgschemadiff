@@ -3,9 +3,9 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.policy import Policy, PolicyCommand
-from pgschemadiff.domain.table import Table
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.policy import Policy, PolicyCommand
+from domain.table import Table
 
 
 def _table_ref(name: str = "items") -> ObjectRef:

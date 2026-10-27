@@ -10,35 +10,38 @@ from pathlib import Path
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-PACKAGE_ROOT = PROJECT_ROOT / "src" / "pgschemadiff"
-CATALOG_ROOT = PACKAGE_ROOT / "infrastructure" / "postgres" / "catalog"
+SOURCE_ROOT = PROJECT_ROOT / "src"
+PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared")
+CATALOG_ROOT = SOURCE_ROOT / "infrastructure" / "postgres" / "catalog"
 SCRIPT = PROJECT_ROOT / "scripts" / "check_dist.py"
 SDIST_ROOT = "pgschemadiff-0.1.0"
 ENTRY_POINTS = (
     "[console_scripts]\n"
-    "pgsd = pgschemadiff.presentation.cli.main:app\n"
-    "pgschemadiff = pgschemadiff.presentation.cli.main:app\n"
+    "pgsd = presentation.cli.main:app\n"
+    "pgschemadiff = presentation.cli.main:app\n"
 )
 
 
 def _package_files() -> dict[str, bytes]:
     files = {
-        path.relative_to(PACKAGE_ROOT).as_posix(): path.read_bytes()
-        for path in PACKAGE_ROOT.rglob("*.py")
+        path.relative_to(SOURCE_ROOT).as_posix(): path.read_bytes()
+        for package in PACKAGES
+        for path in (SOURCE_ROOT / package).rglob("*.py")
     }
     files.update(
         {
-            path.relative_to(PACKAGE_ROOT).as_posix(): path.read_bytes()
+            path.relative_to(SOURCE_ROOT).as_posix(): path.read_bytes()
             for path in CATALOG_ROOT.rglob("*.sql")
         }
     )
     files.update(
         {
-            path.relative_to(PACKAGE_ROOT).as_posix(): path.read_bytes()
-            for path in (PACKAGE_ROOT / "presentation" / "tui").rglob("*.tcss")
+            path.relative_to(SOURCE_ROOT).as_posix(): path.read_bytes()
+            for path in (SOURCE_ROOT / "presentation" / "tui").rglob("*.tcss")
         }
     )
-    files["py.typed"] = (PACKAGE_ROOT / "py.typed").read_bytes()
+    for package in PACKAGES:
+        files[f"{package}/py.typed"] = (SOURCE_ROOT / package / "py.typed").read_bytes()
     return files
 
 
@@ -53,11 +56,9 @@ def _make_dist(
 ) -> Path:
     dist_dir.mkdir()
     package_files = _package_files()
-    omitted_wheel = {f"pgschemadiff/{name}" for name in omit_wheel_files or set()}
+    omitted_wheel = omit_wheel_files or set()
     wheel_files = {
-        f"pgschemadiff/{name}": content
-        for name, content in package_files.items()
-        if f"pgschemadiff/{name}" not in omitted_wheel
+        name: content for name, content in package_files.items() if name not in omitted_wheel
     }
     if entry_points is not None:
         wheel_files["pgschemadiff-0.1.0.dist-info/entry_points.txt"] = entry_points.encode()
@@ -66,11 +67,11 @@ def _make_dist(
         for name, content in wheel_files.items():
             wheel.writestr(name, content)
 
-    omitted_sdist = {f"src/pgschemadiff/{name}" for name in omit_sdist_files or set()}
+    omitted_sdist = omit_sdist_files or set()
     sdist_files = {
-        f"{SDIST_ROOT}/src/pgschemadiff/{name}": content
+        f"{SDIST_ROOT}/src/{name}": content
         for name, content in package_files.items()
-        if f"src/pgschemadiff/{name}" not in omitted_sdist
+        if name not in omitted_sdist
     }
     for name in ("pyproject.toml", "README.md", "LICENSE"):
         sdist_files[f"{SDIST_ROOT}/{name}"] = (PROJECT_ROOT / name).read_bytes()
@@ -119,9 +120,9 @@ def test_checker_reports_missing_catalog_sql(artifact: str, tmp_path: Path) -> N
 @pytest.mark.parametrize("artifact", ["wheel", "sdist"])
 def test_checker_reports_missing_py_typed(artifact: str, tmp_path: Path) -> None:
     if artifact == "wheel":
-        dist_dir = _make_dist(tmp_path / "dist", omit_wheel_files={"py.typed"})
+        dist_dir = _make_dist(tmp_path / "dist", omit_wheel_files={"shared/py.typed"})
     else:
-        dist_dir = _make_dist(tmp_path / "dist", omit_sdist_files={"py.typed"})
+        dist_dir = _make_dist(tmp_path / "dist", omit_sdist_files={"shared/py.typed"})
     result = _run_checker(dist_dir)
 
     assert result.returncode != 0
@@ -132,7 +133,7 @@ def test_checker_reports_missing_py_typed(artifact: str, tmp_path: Path) -> None
 @pytest.mark.parametrize("missing", ["pgsd", "pgschemadiff"])
 def test_checker_reports_missing_console_entry_point(missing: str, tmp_path: Path) -> None:
     present = "pgschemadiff" if missing == "pgsd" else "pgsd"
-    entry_points = f"[console_scripts]\n{present} = pgschemadiff.presentation.cli.main:app\n"
+    entry_points = f"[console_scripts]\n{present} = presentation.cli.main:app\n"
     result = _run_checker(_make_dist(tmp_path / "dist", entry_points=entry_points))
 
     assert result.returncode != 0
@@ -171,10 +172,10 @@ def test_checker_rejects_tests_directory(artifact: str, member: str, tmp_path: P
 @pytest.mark.parametrize(
     ("artifact", "member"),
     [
-        ("wheel", "pgschemadiff/__pycache__/module.pyc"),
-        ("sdist", "src/pgschemadiff/__pycache__/module.pyc"),
-        ("wheel", "pgschemadiff/module.pyc"),
-        ("sdist", "src/pgschemadiff/module.pyc"),
+        ("wheel", "shared/__pycache__/module.pyc"),
+        ("sdist", "src/shared/__pycache__/module.pyc"),
+        ("wheel", "shared/module.pyc"),
+        ("sdist", "src/shared/module.pyc"),
     ],
 )
 def test_checker_rejects_bytecode_and_cache_directories(
@@ -192,7 +193,7 @@ def test_checker_rejects_bytecode_and_cache_directories(
 
 @pytest.mark.unit
 def test_checker_reports_missing_python_module(tmp_path: Path) -> None:
-    result = _run_checker(_make_dist(tmp_path / "dist", omit_wheel_files={"__init__.py"}))
+    result = _run_checker(_make_dist(tmp_path / "dist", omit_wheel_files={"shared/__init__.py"}))
 
     assert result.returncode != 0
     assert "__init__.py" in result.stdout + result.stderr

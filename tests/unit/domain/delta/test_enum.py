@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AddEnumValue,
     AlterEnumAttrs,
     CreateEnum,
@@ -9,8 +9,8 @@ from pgschemadiff.domain.delta import (
     DropEnum,
     ReplaceEnumLabels,
 )
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.enum_type import EnumType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
 def _enum(labels: tuple[str, ...] = ()) -> EnumType:

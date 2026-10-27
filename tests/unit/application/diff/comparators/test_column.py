@@ -6,23 +6,23 @@ from typing import Literal
 
 import pytest
 
-import pgschemadiff.application.diff.comparators as comparator_package
-from pgschemadiff.application.diff.comparators.column import ColumnComparator
-from pgschemadiff.application.diff.comparators.table import (
+import application.diff.comparators as comparator_package
+from application.diff.comparators.column import ColumnComparator
+from application.diff.comparators.table import (
     ColumnComparing,
     TableComparator,
 )
-from pgschemadiff.domain.column import Column, GeneratedTiming, IdentitySpec
-from pgschemadiff.domain.delta import (
+from domain.column import Column, GeneratedTiming, IdentitySpec
+from domain.delta import (
     AddColumn,
     AlterColumnType,
     DropColumn,
     SetColumnDefault,
     SetColumnNullability,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.table import Table
-from pgschemadiff.shared.errors import DiffError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.table import Table
+from shared.errors import DiffError
 
 
 def _table_ref() -> ObjectRef:

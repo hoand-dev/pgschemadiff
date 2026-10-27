@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AlterFunctionOwner,
     CreateFunction,
     Delta,
@@ -11,8 +11,8 @@ from pgschemadiff.domain.delta import (
     DropFunction,
     ReplaceFunction,
 )
-from pgschemadiff.domain.function import Function, FunctionArgument
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.function import Function, FunctionArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
 def _function(*signature: str, body: str = "SELECT 1") -> Function:

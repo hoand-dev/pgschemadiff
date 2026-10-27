@@ -51,18 +51,33 @@ dev = [
 ]
 
 [project.scripts]
-pgsd = "pgschemadiff.presentation.cli.main:app"
-pgschemadiff = "pgschemadiff.presentation.cli.main:app"
+pgsd = "presentation.cli.main:app"
+pgschemadiff = "presentation.cli.main:app"
 
 [project.urls]
 Repository = "https://github.com/hoand-dev/pgschemadiff"
 Issues = "https://github.com/hoand-dev/pgschemadiff/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/pgschemadiff"]
+packages = [
+    "src/application",
+    "src/domain",
+    "src/infrastructure",
+    "src/presentation",
+    "src/shared",
+]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/pgschemadiff", "README.md", "LICENSE", "pyproject.toml"]
+include = [
+    "src/application",
+    "src/domain",
+    "src/infrastructure",
+    "src/presentation",
+    "src/shared",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+]
 
 # ---------------------------------------------------------------------------
 # Ruff (lint + format)
@@ -77,12 +92,11 @@ extend-exclude = [
     "app.py", "home.py", "profile.py", "profile_detail.py",
     "profile_item.py", "yaml_loader.py",
     # Legacy prototype migrated into src/ via consolidation of exploration branches
-    "src/pgschemadiff/__main__.py",
-    "src/pgschemadiff/presentation/app.py",
-    "src/pgschemadiff/presentation/screens",
-    "src/pgschemadiff/presentation/widgets",
-    "src/pgschemadiff/domain/models",
-    "src/pgschemadiff/infrastructure/config",
+    "src/presentation/app.py",
+    "src/presentation/screens",
+    "src/presentation/widgets",
+    "src/domain/models",
+    "src/infrastructure/config",
     # Legacy top-level tests from exploration branches (duplicate coverage)
     "tests/test_domain_models.py",
     "tests/test_home_screen.py",
@@ -123,13 +137,13 @@ ignore = [
 "tests/**" = ["PLR2004", "S101", "ASYNC"]
 # Domain is pure-sync by design (ASYNC); Pydantic field-type imports must stay
 # at runtime for model_rebuild() / get_type_hints() resolution (TC001-TC003).
-"src/pgschemadiff/domain/**" = ["ASYNC", "TC001", "TC002", "TC003"]
+"src/domain/**" = ["ASYNC", "TC001", "TC002", "TC003"]
 # Mock-data module: verbatim SQL/DDL literals from the design prototype are
 # kept on one line each so they read like the generated migration output.
-"src/pgschemadiff/presentation/tui/_mock.py" = ["E501", "RUF001"]
+"src/presentation/tui/_mock.py" = ["E501", "RUF001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["pgschemadiff"]
+known-first-party = ["application", "domain", "infrastructure", "presentation", "shared"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -172,12 +186,11 @@ exclude = [
     "^yaml_loader\\.py$",
     "^__main__\\.py$",
     # Legacy prototype migrated into src/ via consolidation
-    "src/pgschemadiff/__main__\\.py$",
-    "src/pgschemadiff/presentation/app\\.py$",
-    "src/pgschemadiff/presentation/screens/",
-    "src/pgschemadiff/presentation/widgets/",
-    "src/pgschemadiff/domain/models/",
-    "src/pgschemadiff/infrastructure/config/",
+    "src/presentation/app\\.py$",
+    "src/presentation/screens/",
+    "src/presentation/widgets/",
+    "src/domain/models/",
+    "src/infrastructure/config/",
     # Duplicate legacy tests from exploration branches
     "tests/test_domain_models\\.py$",
     "tests/test_home_screen\\.py$",
@@ -243,10 +256,16 @@ filterwarnings = [
 # Coverage
 # ---------------------------------------------------------------------------
 [tool.coverage.run]
-source = ["src/pgschemadiff"]
+source = [
+    "src/application",
+    "src/domain",
+    "src/infrastructure",
+    "src/presentation",
+    "src/shared",
+]
 branch = true
 parallel = true
-omit = ["src/pgschemadiff/presentation/tui/*"]  # Phase 4, excluded for now
+omit = ["src/presentation/tui/*"]  # Phase 4, excluded for now
 
 [tool.coverage.report]
 precision = 1
@@ -264,23 +283,23 @@ exclude_lines = [
 # import-linter — enforce Clean Architecture layer boundaries
 # ---------------------------------------------------------------------------
 [tool.importlinter]
-root_packages = ["pgschemadiff"]
+root_packages = ["application", "domain", "infrastructure", "presentation", "shared"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layered architecture: domain < application < infrastructure < presentation"
 type = "layers"
 layers = [
-    "pgschemadiff.presentation",
-    "pgschemadiff.infrastructure",
-    "pgschemadiff.application",
-    "pgschemadiff.domain",
+    "presentation",
+    "infrastructure",
+    "application",
+    "domain",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Domain layer is pure — no IO libs"
 type = "forbidden"
-source_modules = ["pgschemadiff.domain"]
+source_modules = ["domain"]
 forbidden_modules = [
     "psycopg",
     "psycopg_pool",
@@ -294,10 +313,10 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "Application layer cannot import infrastructure"
 type = "forbidden"
-source_modules = ["pgschemadiff.application"]
+source_modules = ["application"]
 forbidden_modules = [
-    "pgschemadiff.infrastructure",
-    "pgschemadiff.presentation",
+    "infrastructure",
+    "presentation",
     "psycopg",
     "psycopg_pool",
 ]
@@ -305,11 +324,11 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "Domain cannot import application or higher"
 type = "forbidden"
-source_modules = ["pgschemadiff.domain"]
+source_modules = ["domain"]
 forbidden_modules = [
-    "pgschemadiff.application",
-    "pgschemadiff.infrastructure",
-    "pgschemadiff.presentation",
+    "application",
+    "infrastructure",
+    "presentation",
 ]
 
 # ---------------------------------------------------------------------------

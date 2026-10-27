@@ -11,30 +11,30 @@ from typing import TYPE_CHECKING
 import psycopg
 import pytest
 
-from pgschemadiff.application.migration.apply import apply_migration
-from pgschemadiff.application.migration.bundle import ValidatedBundle, load_bundle
-from pgschemadiff.application.migration.history import (
+from application.migration.apply import apply_migration
+from application.migration.bundle import ValidatedBundle, load_bundle
+from application.migration.history import (
     MigrationHistoryUnavailableError,
     list_migration_history,
 )
-from pgschemadiff.application.migration.render import render_bundle
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.delta import CreateIndex, CreateSchema, CreateTable, DeltaBase, DeltaSet
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.infrastructure.postgres.applier import (
+from application.migration.render import render_bundle
+from application.sql_emit.risk import RiskLevel
+from domain.column import Column
+from domain.delta import CreateIndex, CreateSchema, CreateTable, DeltaBase, DeltaSet
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from domain.schema import Schema
+from domain.table import Table
+from infrastructure.postgres.applier import (
     _ADVISORY_LOCK_KEY_1,
     _ADVISORY_LOCK_KEY_2,
     open_executor,
 )
-from pgschemadiff.infrastructure.postgres.history import (
+from infrastructure.postgres.history import (
     PostgresMigrationHistoryReader,
     _open_read_only_connection,
 )
-from pgschemadiff.shared.errors import ApplyMigrationError
+from shared.errors import ApplyMigrationError
 from tests.integration._plans import generate_test_migration
 
 if TYPE_CHECKING:

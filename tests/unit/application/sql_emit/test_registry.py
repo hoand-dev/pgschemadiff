@@ -4,13 +4,13 @@ from typing import Annotated, Union, get_args, get_origin
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.application.sql_emit import default_handlers, schema_emitter
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter, SqlHandler
-from pgschemadiff.application.sql_emit.transaction import split_units
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import ForeignKeyConstraint, PrimaryKeyConstraint
-from pgschemadiff.domain.delta import (
+from application.diff.dependencies import order_deltas
+from application.sql_emit import default_handlers, schema_emitter
+from application.sql_emit.emitter import SqlEmitter, SqlHandler
+from application.sql_emit.transaction import split_units
+from domain.column import Column
+from domain.constraint import ForeignKeyConstraint, PrimaryKeyConstraint
+from domain.delta import (
     AddColumn,
     AddConstraint,
     CreateIndex,
@@ -23,11 +23,11 @@ from pgschemadiff.domain.delta import (
     ReplaceDomainType,
     ReplaceEnumLabels,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from domain.schema import Schema
+from domain.table import Table
+from shared.errors import MigrationError
 
 
 def _union_members(annotation: object) -> set[type[DeltaBase]]:

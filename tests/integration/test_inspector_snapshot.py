@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.infrastructure.postgres.inspector import begin_snapshot
-from pgschemadiff.infrastructure.postgres.pool import Pool
+from infrastructure.postgres.inspector import begin_snapshot
+from infrastructure.postgres.pool import Pool
 
 pytestmark = pytest.mark.integration
 

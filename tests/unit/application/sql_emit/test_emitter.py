@@ -2,16 +2,16 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter, SqlStatement
-from pgschemadiff.domain.delta import (
+from application.sql_emit.emitter import SqlEmitter, SqlStatement
+from domain.delta import (
     CreateSchema,
     DeltaBase,
     DeltaSet,
     DropSchema,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from shared.errors import MigrationError
 
 
 def _schema_ref(name: str) -> ObjectRef:

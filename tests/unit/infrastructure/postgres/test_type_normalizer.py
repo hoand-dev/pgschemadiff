@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.infrastructure.postgres.type_normalizer``
+"""Unit tests for ``infrastructure.postgres.type_normalizer``
 (task P1-INFRA-06).
 
 These tests do NOT require a live PostgreSQL instance.  They verify:
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.infrastructure.postgres.type_normalizer import normalize_type
+from infrastructure.postgres.type_normalizer import normalize_type
 
 # ===========================================================================
 # Alias map tests

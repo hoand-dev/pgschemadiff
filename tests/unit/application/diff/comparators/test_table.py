@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.application.diff.comparators.table`` (P2-DIFF-02).
+"""Unit tests for ``application.diff.comparators.table`` (P2-DIFF-02).
 
 Covers:
 - ``TableComparator.kind`` equals ``ObjectKind.TABLE``
@@ -29,19 +29,19 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.constraint import ConstraintComparator
-from pgschemadiff.application.diff.comparators.table import (
+from application.diff.comparators.constraint import ConstraintComparator
+from application.diff.comparators.table import (
     ColumnComparing,
     ConstraintComparing,
     TableComparator,
 )
-from pgschemadiff.application.diff.engine import Comparator
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import (
+from application.diff.engine import Comparator
+from domain.column import Column
+from domain.constraint import (
     CheckConstraint,
     PrimaryKeyConstraint,
 )
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AddColumn,
     AddConstraint,
     AlterTableAttrs,
@@ -50,22 +50,22 @@ from pgschemadiff.domain.delta import (
     DropTable,
     RenameTable,
 )
-from pgschemadiff.domain.identity import (
+from domain.identity import (
     ObjectKind,
     ObjectRef,
     QualifiedName,
 )
-from pgschemadiff.domain.table import (
+from domain.table import (
     PartitionInfo,
     PartitionOf,
     PartitionStrategy,
     Table,
 )
-from pgschemadiff.shared.errors import DiffError
+from shared.errors import DiffError
 
 if TYPE_CHECKING:
-    from pgschemadiff.domain.constraint import Constraint
-    from pgschemadiff.domain.delta.base import DeltaBase
+    from domain.constraint import Constraint
+    from domain.delta.base import DeltaBase
 
 
 # ---------------------------------------------------------------------------

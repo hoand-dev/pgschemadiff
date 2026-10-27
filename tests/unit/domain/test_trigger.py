@@ -3,12 +3,12 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.trigger import Trigger
+from domain.column import Column
+from domain.database import Database
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.table import Table
+from domain.trigger import Trigger
 
 
 def _table_ref(name: str = "items") -> ObjectRef:

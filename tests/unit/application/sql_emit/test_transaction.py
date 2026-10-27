@@ -5,13 +5,13 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.application.sql_emit.risk import RiskAssessment, RiskLevel
-from pgschemadiff.application.sql_emit.transaction import TransactionUnit, split_units
-from pgschemadiff.domain.delta import CreateSchema, DeltaBase, DropSchema
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.shared.errors import MigrationError
+from application.sql_emit.emitter import SqlStatement
+from application.sql_emit.risk import RiskAssessment, RiskLevel
+from application.sql_emit.transaction import TransactionUnit, split_units
+from domain.delta import CreateSchema, DeltaBase, DropSchema
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from shared.errors import MigrationError
 
 
 def _schema_delta(name: str) -> DeltaBase:

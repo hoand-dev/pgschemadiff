@@ -1,13 +1,13 @@
 import pytest
 
-from pgschemadiff.application.sql_emit.quoting import (
+from application.sql_emit.quoting import (
     catalog_fragment,
     quote_ident,
     quote_literal,
     quote_qualified,
 )
-from pgschemadiff.domain.identity import QualifiedName
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import QualifiedName
+from shared.errors import MigrationError
 
 
 def test_catalog_fragment_returns_usable_sql_verbatim() -> None:

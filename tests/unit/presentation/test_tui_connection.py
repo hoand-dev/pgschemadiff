@@ -11,23 +11,23 @@ from rich.text import Text
 from textual.content import Content
 from textual.widgets import DataTable, Static
 
-from pgschemadiff.application.diff.compare_schemas import SchemaComparisonResult
-from pgschemadiff.domain.delta import DeltaSet
-from pgschemadiff.domain.models import ConnectionInfo, Profile
-from pgschemadiff.presentation.composition import TuiDependencies
-from pgschemadiff.presentation.tui import PgsdApp
-from pgschemadiff.presentation.tui.views.connection import ConnectionView
-from pgschemadiff.shared.errors import DiffError, InspectionError
+from application.diff.compare_schemas import SchemaComparisonResult
+from domain.delta import DeltaSet
+from domain.models import ConnectionInfo, Profile
+from presentation.composition import TuiDependencies
+from presentation.tui import PgsdApp
+from presentation.tui.views.connection import ConnectionView
+from shared.errors import DiffError, InspectionError
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from structlog.stdlib import BoundLogger
 
-    from pgschemadiff.application.migration.ports import BundleReader, MigrationWriter
-    from pgschemadiff.domain.database import Database
-    from pgschemadiff.infrastructure.config.yaml_loader import ProfileLoader
-    from pgschemadiff.presentation.composition import (
+    from application.migration.ports import BundleReader, MigrationWriter
+    from domain.database import Database
+    from infrastructure.config.yaml_loader import ProfileLoader
+    from presentation.composition import (
         CompareCallable,
         ExecutorFactory,
         InspectorScope,

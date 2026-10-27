@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.composite_type import CompositeAttribute, CompositeType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.composite_type import CompositeAttribute, CompositeType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
 def _composite_ref(name: str = "address", namespace: str = "public") -> ObjectRef:

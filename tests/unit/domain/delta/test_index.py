@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.domain.delta.index`` (task P2-DOM-01d).
+"""Unit tests for ``domain.delta.index`` (task P2-DOM-01d).
 
 Covers:
 - Construction of each concrete index-level delta subclass
@@ -14,7 +14,7 @@ Covers:
 - Discriminated-union round-trip via ``TypeAdapter[IndexDelta]``
   (``model_validate`` / ``model_dump`` selects the right subclass by ``kind``)
 - Wrong-kind rejection via the TypeAdapter
-- Package-level re-export (``from pgschemadiff.domain.delta import …``)
+- Package-level re-export (``from domain.delta import …``)
 - Index is a top-level object (not sub-object): parent is None in target
 """
 
@@ -23,15 +23,15 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     CreateIndex,
     DropIndex,
     IndexDelta,
     ReplaceIndex,
 )
-from pgschemadiff.domain.delta.base import DeltaOp
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod, SortOrder
+from domain.delta.base import DeltaOp
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod, SortOrder
 
 # ---------------------------------------------------------------------------
 # Shared helpers / fixtures
@@ -755,23 +755,23 @@ def test_index_target_ref_kind_is_index(idx_ref: ObjectRef, minimal_index: Index
 
 @pytest.mark.unit
 def test_package_exports_create_index() -> None:
-    """CreateIndex is importable from pgschemadiff.domain.delta."""
+    """CreateIndex is importable from domain.delta."""
     assert issubclass(CreateIndex, object)
 
 
 @pytest.mark.unit
 def test_package_exports_drop_index() -> None:
-    """DropIndex is importable from pgschemadiff.domain.delta."""
+    """DropIndex is importable from domain.delta."""
     assert issubclass(DropIndex, object)
 
 
 @pytest.mark.unit
 def test_package_exports_replace_index() -> None:
-    """ReplaceIndex is importable from pgschemadiff.domain.delta."""
+    """ReplaceIndex is importable from domain.delta."""
     assert issubclass(ReplaceIndex, object)
 
 
 @pytest.mark.unit
 def test_package_exports_index_delta() -> None:
-    """IndexDelta is importable from pgschemadiff.domain.delta."""
+    """IndexDelta is importable from domain.delta."""
     assert IndexDelta is not None

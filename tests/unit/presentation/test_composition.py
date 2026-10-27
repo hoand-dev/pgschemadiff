@@ -10,13 +10,13 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
-from pgschemadiff.application.diff.renames import RenameAnnotations
-from pgschemadiff.infrastructure.config.yaml_loader import ProfileLoader
-from pgschemadiff.infrastructure.fs.bundle_reader import FilesystemBundleReader
-from pgschemadiff.infrastructure.fs.migration_writer import FilesystemMigrationWriter
-from pgschemadiff.infrastructure.postgres.inspector import PgCatalogInspector
-from pgschemadiff.infrastructure.postgres.pool import Pool
-from pgschemadiff.presentation import composition
+from application.diff.renames import RenameAnnotations
+from infrastructure.config.yaml_loader import ProfileLoader
+from infrastructure.fs.bundle_reader import FilesystemBundleReader
+from infrastructure.fs.migration_writer import FilesystemMigrationWriter
+from infrastructure.postgres.inspector import PgCatalogInspector
+from infrastructure.postgres.pool import Pool
+from presentation import composition
 
 
 def test_explicit_config_path_overrides_environment(

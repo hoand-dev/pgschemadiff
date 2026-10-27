@@ -4,23 +4,23 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.sql_emit.risk import RiskLevel, classify_risk
-from pgschemadiff.domain.delta import DeltaSet
-from pgschemadiff.domain.delta.materialized_view import (
+from application.migration.generate import generate_migration
+from application.sql_emit.risk import RiskLevel, classify_risk
+from domain.delta import DeltaSet
+from domain.delta.materialized_view import (
     AlterMaterializedViewOwner,
     CreateMaterializedView,
     DropMaterializedView,
     ReplaceMaterializedView,
 )
-from pgschemadiff.domain.delta.view import DropView
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.domain.view import View
-from pgschemadiff.shared.errors import RiskGateError
+from domain.delta.view import DropView
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.materialized_view import MaterializedView
+from domain.view import View
+from shared.errors import RiskGateError
 
 if TYPE_CHECKING:
-    from pgschemadiff.domain.delta import DeltaBase
+    from domain.delta import DeltaBase
 
 
 def _view(

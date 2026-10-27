@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.sql_emit.risk import RiskLevel, classify_risk
-from pgschemadiff.domain.delta import (
+from application.sql_emit.risk import RiskLevel, classify_risk
+from domain.delta import (
     AlterProcedureOwner,
     CreateProcedure,
     DeltaBase,
     DropProcedure,
     ReplaceProcedure,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.procedure import Procedure, ProcedureArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.procedure import Procedure, ProcedureArgument
 
 
 def _procedure(

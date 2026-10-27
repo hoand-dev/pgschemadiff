@@ -306,7 +306,7 @@ pgschemadiff [--config PATH]              # after `uv sync` / pip install
 from pathlib import Path
 from typing import Protocol
 
-from pgschemadiff.application.migration.model import MigrationPlan
+from application.migration.model import MigrationPlan
 
 
 class MigrationWriter(Protocol):

@@ -4,15 +4,15 @@ from typing import Any
 
 import pytest
 
-from pgschemadiff.application.diff.compare_schemas import (
+from application.diff.compare_schemas import (
     SchemaComparisonResult,
     compare_schemas_with_snapshots,
 )
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.migration.render import render_bundle
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.database import Database
+from application.diff.fingerprint import schema_fingerprint
+from application.migration.generate import generate_migration
+from application.migration.render import render_bundle
+from application.sql_emit.risk import RiskLevel
+from domain.database import Database
 from tests.benchmark.workload import BenchWorkload, build_snapshots, count_objects
 
 

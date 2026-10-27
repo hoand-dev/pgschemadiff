@@ -3,15 +3,15 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AlterMaterializedViewOwner,
     CreateMaterializedView,
     Delta,
     DropMaterializedView,
     ReplaceMaterializedView,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.materialized_view import MaterializedView
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.materialized_view import MaterializedView
 
 
 def _materialized_view(

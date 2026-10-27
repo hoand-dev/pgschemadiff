@@ -2,16 +2,16 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import CheckConstraint, PrimaryKeyConstraint
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.function import Function
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.view import View
+from domain.column import Column
+from domain.constraint import CheckConstraint, PrimaryKeyConstraint
+from domain.database import Database
+from domain.function import Function
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn
+from domain.schema import Schema
+from domain.sequence import Sequence
+from domain.table import Table
+from domain.view import View
 from tests.benchmark.workload import BenchWorkload, build_snapshots, count_objects, seed_sql
 
 

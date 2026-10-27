@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.domain.models import ConnectionInfo, Profile
-from pgschemadiff.presentation.app import PgSchemaDiffApp
+from domain.models import ConnectionInfo, Profile
+from presentation.app import PgSchemaDiffApp
 
 SAMPLE_PROFILES = [
     Profile(

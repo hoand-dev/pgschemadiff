@@ -4,21 +4,21 @@ from datetime import UTC, datetime
 
 import pytest
 
-from pgschemadiff.application.diff.compare_schemas import SchemaComparisonResult
-from pgschemadiff.application.migration.bundle import (
+from application.diff.compare_schemas import SchemaComparisonResult
+from application.migration.bundle import (
     BundleAssessment,
     BundleStatement,
     BundleUnit,
     ValidatedBundle,
 )
-from pgschemadiff.application.migration.generate import assess_deltas
-from pgschemadiff.application.migration.render import target_label
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import CreateSchema, DeltaSet, DropSchema
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.presentation.report.model import from_bundle, from_comparison
+from application.migration.generate import assess_deltas
+from application.migration.render import target_label
+from application.sql_emit.risk import RiskLevel
+from domain.database import Database
+from domain.delta import CreateSchema, DeltaSet, DropSchema
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from presentation.report.model import from_bundle, from_comparison
 
 GENERATED_AT = datetime(2026, 10, 27, 1, 2, 3, tzinfo=UTC)
 

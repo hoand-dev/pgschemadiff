@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.infrastructure.postgres.pool`` (task P1-INFRA-01).
+"""Unit tests for ``infrastructure.postgres.pool`` (task P1-INFRA-01).
 
 These tests do NOT require a live PostgreSQL instance.  They verify:
 
@@ -19,7 +19,7 @@ import asyncio
 import psycopg_pool
 import pytest
 
-from pgschemadiff.infrastructure.postgres.pool import ConnectionPool, Pool
+from infrastructure.postgres.pool import ConnectionPool, Pool
 
 # ---------------------------------------------------------------------------
 # Importability and type alias

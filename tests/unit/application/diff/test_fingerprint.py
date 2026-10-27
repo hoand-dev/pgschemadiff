@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
+from application.diff.fingerprint import schema_fingerprint
+from domain.column import Column
+from domain.database import Database
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.table import Table
 
 
 def _database(name: str = "app", *, data_type: str = "integer") -> Database:

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.composite_type import CompositeAttribute
-from pgschemadiff.domain.delta import (
+from application.diff.dependencies import order_deltas
+from domain.column import Column
+from domain.composite_type import CompositeAttribute
+from domain.delta import (
     AddColumn,
     AddEnumValue,
     AlterCompositeAddAttribute,
@@ -23,11 +23,11 @@ from pgschemadiff.domain.delta import (
     RenameTable,
     ReplacePolicy,
 )
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.function import Function, FunctionArgument
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.policy import Policy, PolicyCommand
-from pgschemadiff.domain.table import Table
+from domain.enum_type import EnumType
+from domain.function import Function, FunctionArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.policy import Policy, PolicyCommand
+from domain.table import Table
 
 
 def _ref(kind: ObjectKind, name: str) -> ObjectRef:

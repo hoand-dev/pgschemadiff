@@ -2,36 +2,36 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from pgschemadiff.application.diff.compare_schemas import (
+from application.diff.compare_schemas import (
     compare_schemas,
     compare_schemas_with_snapshots,
 )
-from pgschemadiff.application.diff.ignore import IgnoreRules
-from pgschemadiff.application.diff.renames import RenameAnnotations, TableRename
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import (
+from application.diff.ignore import IgnoreRules
+from application.diff.renames import RenameAnnotations, TableRename
+from domain.column import Column
+from domain.constraint import (
     CheckConstraint,
     ForeignKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta.base import DeltaSet
-from pgschemadiff.domain.delta.column import AddColumn
-from pgschemadiff.domain.delta.constraint import AddConstraint, DropConstraint
-from pgschemadiff.domain.delta.index import CreateIndex
-from pgschemadiff.domain.delta.materialized_view import CreateMaterializedView
-from pgschemadiff.domain.delta.schema import CreateExtension, CreateSchema
-from pgschemadiff.domain.delta.sequence import AlterSequenceOwner
-from pgschemadiff.domain.delta.table import AlterTableAttrs, CreateTable, RenameTable
-from pgschemadiff.domain.delta.view import CreateView
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import PartitionOf, Table
-from pgschemadiff.domain.view import View
+from domain.database import Database
+from domain.delta.base import DeltaSet
+from domain.delta.column import AddColumn
+from domain.delta.constraint import AddConstraint, DropConstraint
+from domain.delta.index import CreateIndex
+from domain.delta.materialized_view import CreateMaterializedView
+from domain.delta.schema import CreateExtension, CreateSchema
+from domain.delta.sequence import AlterSequenceOwner
+from domain.delta.table import AlterTableAttrs, CreateTable, RenameTable
+from domain.delta.view import CreateView
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn
+from domain.materialized_view import MaterializedView
+from domain.schema import Schema
+from domain.sequence import Sequence
+from domain.table import PartitionOf, Table
+from domain.view import View
 
 
 def _ref(

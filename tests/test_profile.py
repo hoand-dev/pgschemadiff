@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.domain.models import ConnectionInfo, Profile
+from domain.models import ConnectionInfo, Profile
 
 
 def test_connection_info_display_hides_password() -> None:

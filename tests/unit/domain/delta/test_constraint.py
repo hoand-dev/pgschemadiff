@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.domain.delta.constraint`` (task P2-DOM-01e).
+"""Unit tests for ``domain.delta.constraint`` (task P2-DOM-01e).
 
 Covers:
 - Construction of each concrete constraint-level delta subclass
@@ -13,7 +13,7 @@ Covers:
 - Discriminated-union round-trip via ``TypeAdapter[ConstraintDelta]``
   (``model_validate`` / ``model_dump`` selects the right subclass by ``kind``)
 - Wrong-kind rejection via the TypeAdapter
-- Package-level re-export (``from pgschemadiff.domain.delta import …``)
+- Package-level re-export (``from domain.delta import …``)
 - All five constraint kinds in the payload: PK, Unique, Check, FK, Exclusion
 - CONSTRAINT is a sub-object: target.parent must be set to a TABLE ref
 """
@@ -23,7 +23,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.constraint import (
+from domain.constraint import (
     CheckConstraint,
     ExclusionConstraint,
     ExclusionElement,
@@ -31,9 +31,9 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta import AddConstraint, ConstraintDelta, DropConstraint
-from pgschemadiff.domain.delta.base import DeltaOp
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.delta import AddConstraint, ConstraintDelta, DropConstraint
+from domain.delta.base import DeltaOp
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 # ---------------------------------------------------------------------------
 # Shared helpers / fixtures
@@ -812,17 +812,17 @@ def test_constraint_ref_target_kind_is_constraint(
 
 @pytest.mark.unit
 def test_package_exports_add_constraint() -> None:
-    """AddConstraint is importable from pgschemadiff.domain.delta."""
+    """AddConstraint is importable from domain.delta."""
     assert issubclass(AddConstraint, object)
 
 
 @pytest.mark.unit
 def test_package_exports_drop_constraint() -> None:
-    """DropConstraint is importable from pgschemadiff.domain.delta."""
+    """DropConstraint is importable from domain.delta."""
     assert issubclass(DropConstraint, object)
 
 
 @pytest.mark.unit
 def test_package_exports_constraint_delta() -> None:
-    """ConstraintDelta is importable from pgschemadiff.domain.delta."""
+    """ConstraintDelta is importable from domain.delta."""
     assert ConstraintDelta is not None

@@ -2,19 +2,19 @@ from datetime import UTC, datetime
 
 import pytest
 
-import pgschemadiff.application.migration.generate as migration_generator
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.application.migration import generate_migration
-from pgschemadiff.application.sql_emit.risk import RiskAssessment, RiskLevel, classify_risk
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import (
+import application.migration.generate as migration_generator
+from application.diff.dependencies import order_deltas
+from application.migration import generate_migration
+from application.sql_emit.risk import RiskAssessment, RiskLevel, classify_risk
+from domain.column import Column
+from domain.constraint import (
     CheckConstraint,
     Constraint,
     ForeignKeyConstraint,
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AddConstraint,
     CreateIndex,
     CreateSchema,
@@ -25,13 +25,13 @@ from pgschemadiff.domain.delta import (
     ReplaceMaterializedView,
     ReplaceView,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.view import View
-from pgschemadiff.shared.errors import MigrationError, RiskGateError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn
+from domain.materialized_view import MaterializedView
+from domain.schema import Schema
+from domain.table import Table
+from domain.view import View
+from shared.errors import MigrationError, RiskGateError
 
 
 def _schema_ref(name: str) -> ObjectRef:
@@ -192,7 +192,7 @@ def test_each_ordered_delta_is_classified_once(monkeypatch: pytest.MonkeyPatch) 
         )
 
     monkeypatch.setattr(
-        "pgschemadiff.application.migration.generate.classify_risk",
+        "application.migration.generate.classify_risk",
         count_classifications,
     )
     plan = generate_migration(
@@ -362,7 +362,7 @@ def test_risk_gate_lists_every_offending_delta_without_emitting(
             raise AssertionError("emitter must not be constructed for rejected plans")
 
     monkeypatch.setattr(
-        "pgschemadiff.application.migration.generate.SqlEmitter",
+        "application.migration.generate.SqlEmitter",
         MustNotEmit,
     )
 

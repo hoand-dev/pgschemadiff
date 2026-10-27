@@ -5,16 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import CheckConstraint, PrimaryKeyConstraint
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.function import Function
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.view import View
+from domain.column import Column
+from domain.constraint import CheckConstraint, PrimaryKeyConstraint
+from domain.database import Database
+from domain.function import Function
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from domain.schema import Schema
+from domain.sequence import Sequence
+from domain.table import Table
+from domain.view import View
 
 BenchSide = Literal["source", "target"]
 _COLUMN_TYPES = ("integer", "text", "timestamp with time zone", "numeric", "boolean")

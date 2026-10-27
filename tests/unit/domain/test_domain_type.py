@@ -3,10 +3,10 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.domain_type import DomainCheck, DomainType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
+from domain.database import Database
+from domain.domain_type import DomainCheck, DomainType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
 
 
 def _domain_ref(name: str = "positive", namespace: str = "public") -> ObjectRef:

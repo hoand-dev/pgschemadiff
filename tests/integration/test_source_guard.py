@@ -11,9 +11,9 @@ import pytest
 from psycopg import sql
 from typer.testing import CliRunner
 
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.presentation import composition
-from pgschemadiff.presentation.cli.main import app
+from application.diff.fingerprint import schema_fingerprint
+from presentation import composition
+from presentation.cli.main import app
 
 pytestmark = pytest.mark.integration
 runner = CliRunner()

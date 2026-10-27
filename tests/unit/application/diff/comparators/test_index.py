@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.application.diff.comparators.index`` (task P2-DIFF-04).
+"""Unit tests for ``application.diff.comparators.index`` (task P2-DIFF-04).
 
 Covers:
 - ``isinstance(IndexComparator(), Comparator)`` is ``True`` (Protocol match)
@@ -18,15 +18,15 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.index import (
+from application.diff.comparators.index import (
     IndexComparator,
     _structurally_equal,
 )
-from pgschemadiff.application.diff.engine import Comparator
-from pgschemadiff.application.diff.renames import RenameAnnotations
-from pgschemadiff.domain.delta.index import CreateIndex, DropIndex, ReplaceIndex
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod, SortOrder
+from application.diff.engine import Comparator
+from application.diff.renames import RenameAnnotations
+from domain.delta.index import CreateIndex, DropIndex, ReplaceIndex
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod, SortOrder
 
 # ---------------------------------------------------------------------------
 # Fixtures / factories

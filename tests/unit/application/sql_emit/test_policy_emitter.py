@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter, SqlStatement
-from pgschemadiff.application.sql_emit.registry import default_handlers
-from pgschemadiff.domain.delta import AlterPolicy, CreatePolicy, DeltaSet, DropPolicy, ReplacePolicy
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.policy import Policy, PolicyCommand
-from pgschemadiff.shared.errors import MigrationError
+from application.sql_emit.emitter import SqlEmitter, SqlStatement
+from application.sql_emit.registry import default_handlers
+from domain.delta import AlterPolicy, CreatePolicy, DeltaSet, DropPolicy, ReplacePolicy
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.policy import Policy, PolicyCommand
+from shared.errors import MigrationError
 
 _TABLE_REF = ObjectRef(
     kind=ObjectKind.TABLE,

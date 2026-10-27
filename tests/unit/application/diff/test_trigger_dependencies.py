@@ -1,8 +1,8 @@
 import pytest
 
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.delta import (
+from application.diff.dependencies import order_deltas
+from domain.column import Column
+from domain.delta import (
     AddColumn,
     CreateFunction,
     CreateTable,
@@ -16,11 +16,11 @@ from pgschemadiff.domain.delta import (
     ReplaceFunction,
     ReplaceTrigger,
 )
-from pgschemadiff.domain.delta.function import DropFunction as DropFunctionDelta
-from pgschemadiff.domain.function import Function
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.trigger import Trigger
+from domain.delta.function import DropFunction as DropFunctionDelta
+from domain.function import Function
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.table import Table
+from domain.trigger import Trigger
 
 
 def _ref(kind: ObjectKind, name: str) -> ObjectRef:

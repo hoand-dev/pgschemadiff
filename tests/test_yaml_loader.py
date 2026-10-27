@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from pgschemadiff.infrastructure.config.yaml_loader import ProfileLoader
+from infrastructure.config.yaml_loader import ProfileLoader
 
 
 def _write_yaml(path: Path, profiles: list[dict]) -> None:

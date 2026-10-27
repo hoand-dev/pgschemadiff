@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.materialized_view import MaterializedViewComparator
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.materialized_view import MaterializedViewComparator
+from domain.delta import (
     AlterMaterializedViewOwner,
     CreateMaterializedView,
     DropMaterializedView,
     ReplaceMaterializedView,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.shared.errors import DiffError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.materialized_view import MaterializedView
+from shared.errors import DiffError
 
 
 def _view(

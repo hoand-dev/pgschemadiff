@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.materialized_view import MaterializedView
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.materialized_view import MaterializedView
 
 
 def _ref(kind: ObjectKind, name: str) -> ObjectRef:

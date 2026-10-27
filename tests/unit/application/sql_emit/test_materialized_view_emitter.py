@@ -2,18 +2,18 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter, SqlStatement
-from pgschemadiff.application.sql_emit.registry import default_handlers
-from pgschemadiff.domain.delta import DeltaSet
-from pgschemadiff.domain.delta.materialized_view import (
+from application.sql_emit.emitter import SqlEmitter, SqlStatement
+from application.sql_emit.registry import default_handlers
+from domain.delta import DeltaSet
+from domain.delta.materialized_view import (
     AlterMaterializedViewOwner,
     CreateMaterializedView,
     DropMaterializedView,
     ReplaceMaterializedView,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.materialized_view import MaterializedView
+from shared.errors import MigrationError
 
 _REF = ObjectRef(
     kind=ObjectKind.MATERIALIZED_VIEW,

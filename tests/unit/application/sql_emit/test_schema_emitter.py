@@ -3,9 +3,9 @@ from collections.abc import Iterable
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.application.sql_emit.schema_emitter import handlers
-from pgschemadiff.domain.delta import (
+from application.sql_emit.emitter import SqlStatement
+from application.sql_emit.schema_emitter import handlers
+from domain.delta import (
     AlterExtension,
     CreateExtension,
     CreateSchema,
@@ -13,10 +13,10 @@ from pgschemadiff.domain.delta import (
     DropExtension,
     DropSchema,
 )
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.shared.errors import MigrationError
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from shared.errors import MigrationError
 
 
 def _schema_ref(name: str) -> ObjectRef:

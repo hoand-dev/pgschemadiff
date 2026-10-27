@@ -1,11 +1,11 @@
-"""Unit tests for ``pgschemadiff.domain.constraint`` (task P1-DOM-03)."""
+"""Unit tests for ``domain.constraint`` (task P1-DOM-03)."""
 
 from __future__ import annotations
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.constraint import (
+from domain.constraint import (
     CheckConstraint,
     Constraint,
     ConstraintDeferrability,

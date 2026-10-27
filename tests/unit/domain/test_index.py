@@ -1,12 +1,12 @@
-"""Unit tests for ``pgschemadiff.domain.index`` (task P1-DOM-05)."""
+"""Unit tests for ``domain.index`` (task P1-DOM-05)."""
 
 from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod, NullsOrder, SortOrder
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod, NullsOrder, SortOrder
 
 # ---------------------------------------------------------------------------
 # Helpers

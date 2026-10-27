@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.application.diff.topo_sort`` (task P2-DIFF-08).
+"""Unit tests for ``application.diff.topo_sort`` (task P2-DIFF-08).
 
 Covers:
 - Empty input → empty list
@@ -23,8 +23,8 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from pgschemadiff.application.diff.topo_sort import topological_sort
-from pgschemadiff.shared.errors import CyclicDependencyError
+from application.diff.topo_sort import topological_sort
+from shared.errors import CyclicDependencyError
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.column import ColumnComparator
-from pgschemadiff.application.diff.comparators.constraint import ConstraintComparator
-from pgschemadiff.application.diff.comparators.index import IndexComparator
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import (
+from application.diff.comparators.column import ColumnComparator
+from application.diff.comparators.constraint import ConstraintComparator
+from application.diff.comparators.index import IndexComparator
+from domain.column import Column
+from domain.constraint import (
     CheckConstraint,
     Constraint,
     ExclusionConstraint,
@@ -18,11 +18,11 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta.column import AlterColumnType
-from pgschemadiff.domain.delta.constraint import AddConstraint, DropConstraint
-from pgschemadiff.domain.delta.index import ReplaceIndex
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, NullsOrder
+from domain.delta.column import AlterColumnType
+from domain.delta.constraint import AddConstraint, DropConstraint
+from domain.delta.index import ReplaceIndex
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, NullsOrder
 
 
 def _table_ref() -> ObjectRef:

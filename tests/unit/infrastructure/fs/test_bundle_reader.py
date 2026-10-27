@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from pgschemadiff.infrastructure.fs.bundle_reader import FilesystemBundleReader
+from infrastructure.fs.bundle_reader import FilesystemBundleReader
 
 pytestmark = pytest.mark.unit
 

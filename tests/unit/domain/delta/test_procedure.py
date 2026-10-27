@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AlterProcedureOwner,
     CreateProcedure,
     Delta,
@@ -11,8 +11,8 @@ from pgschemadiff.domain.delta import (
     DropProcedure,
     ReplaceProcedure,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.procedure import Procedure, ProcedureArgument
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.procedure import Procedure, ProcedureArgument
 
 
 def _procedure(*signature: str, body: str = "SELECT 1") -> Procedure:

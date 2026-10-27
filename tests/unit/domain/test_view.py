@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.view import View
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.view import View
 
 
 def _ref(kind: ObjectKind, name: str, namespace: str = "public") -> ObjectRef:

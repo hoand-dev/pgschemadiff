@@ -17,8 +17,8 @@ import typer
 from rich.console import Console
 from typer.testing import CliRunner
 
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.application.migration.apply import (
+from application.diff.fingerprint import schema_fingerprint
+from application.migration.apply import (
     ApplyResult,
     StatementFinished,
     StatementStarted,
@@ -26,12 +26,12 @@ from pgschemadiff.application.migration.apply import (
     UnitFinished,
     UnitStarted,
 )
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.database import Database
-from pgschemadiff.presentation import composition
-from pgschemadiff.presentation.cli.commands import apply as apply_command
-from pgschemadiff.presentation.cli.main import app
-from pgschemadiff.shared.errors import ApplyMigrationError, RiskGateError
+from application.sql_emit.risk import RiskLevel
+from domain.database import Database
+from presentation import composition
+from presentation.cli.commands import apply as apply_command
+from presentation.cli.main import app
+from shared.errors import ApplyMigrationError, RiskGateError
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 
     from click.testing import Result
 
-    from pgschemadiff.application.migration.bundle import ValidatedBundle
+    from application.migration.bundle import ValidatedBundle
 
 pytestmark = pytest.mark.unit
 

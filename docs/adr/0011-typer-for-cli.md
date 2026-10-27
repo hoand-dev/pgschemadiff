@@ -12,7 +12,7 @@ rich help output, and play well with `--version`/`--help` automation.
 ## Decision
 
 We use **typer** (≥0.12) for the CLI. The entry point is
-`pgschemadiff.presentation.cli.main:app`. Each sub-command lives in
+`presentation.cli.main:app`. Each sub-command lives in
 `presentation/cli/commands/<verb>.py`.
 
 For sub-commands that call async code we wrap the use case with

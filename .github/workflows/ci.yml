@@ -74,7 +74,7 @@ jobs:
       - name: pytest (unit)
         run: |
           uv run pytest tests/unit \
-            --cov=pgschemadiff \
+            --cov \
             --cov-branch \
             --cov-report=xml \
             --cov-report=term-missing
@@ -100,7 +100,7 @@ jobs:
         run: |
           uv run pytest tests/integration \
             -v \
-            --cov=pgschemadiff \
+            --cov \
             --cov-branch \
             --cov-report=xml \
             --cov-report=term-missing
@@ -144,7 +144,7 @@ jobs:
           uv pip install --python /tmp/smoke dist/*.whl
           /tmp/smoke/bin/pgsd --version
           /tmp/smoke/bin/pgsd --help
-          /tmp/smoke/bin/python -c 'from importlib import resources; catalog = resources.files("pgschemadiff.infrastructure.postgres.catalog"); sql_files = [path for path in catalog.iterdir() if path.name.endswith(".sql")]; assert sql_files and all(path.read_text(encoding="utf-8") for path in sql_files)'
+          /tmp/smoke/bin/python -c 'from importlib import resources; catalog = resources.files("infrastructure.postgres.catalog"); sql_files = [path for path in catalog.iterdir() if path.name.endswith(".sql")]; assert sql_files and all(path.read_text(encoding="utf-8") for path in sql_files)'
       - name: Upload distributions
         uses: actions/upload-artifact@v4
         with:

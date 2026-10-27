@@ -1,19 +1,19 @@
-"""Unit tests for ``pgschemadiff.domain.table`` (task P1-DOM-04)."""
+"""Unit tests for ``domain.table`` (task P1-DOM-04)."""
 
 from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.column import Column, GeneratedTiming, IdentitySpec
-from pgschemadiff.domain.constraint import (
+from domain.column import Column, GeneratedTiming, IdentitySpec
+from domain.constraint import (
     CheckConstraint,
     ForeignKeyConstraint,
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
 
 # ---------------------------------------------------------------------------
 # Helpers / fixtures

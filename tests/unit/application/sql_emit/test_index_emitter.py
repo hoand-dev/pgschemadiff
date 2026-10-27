@@ -3,13 +3,13 @@ from collections.abc import Iterable
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.application.sql_emit.index_emitter import handlers
-from pgschemadiff.domain.delta.base import DeltaBase
-from pgschemadiff.domain.delta.index import CreateIndex, DropIndex, ReplaceIndex
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.shared.errors import MigrationError
+from application.sql_emit.emitter import SqlStatement
+from application.sql_emit.index_emitter import handlers
+from domain.delta.base import DeltaBase
+from domain.delta.index import CreateIndex, DropIndex, ReplaceIndex
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from shared.errors import MigrationError
 
 
 def _table_ref(namespace: str = "Sales", name: str = 'Order"Items') -> ObjectRef:

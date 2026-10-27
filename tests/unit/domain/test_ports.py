@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.domain.ports`` (task P1-DOM-08)."""
+"""Unit tests for ``domain.ports`` (task P1-DOM-08)."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ import inspect
 
 import pytest
 
-import pgschemadiff.domain.ports as ports_module
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.ports import SchemaInspector
+import domain.ports as ports_module
+from domain.database import Database
+from domain.ports import SchemaInspector
 
 # ---------------------------------------------------------------------------
 # SchemaInspector Protocol

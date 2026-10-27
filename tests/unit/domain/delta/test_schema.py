@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.domain.delta.schema`` (task P2-DOM-01f).
+"""Unit tests for ``domain.delta.schema`` (task P2-DOM-01f).
 
 Covers:
 - Construction of each concrete schema/extension delta subclass
@@ -17,7 +17,7 @@ Covers:
 - ExtensionDelta discriminated-union round-trip via ``TypeAdapter[ExtensionDelta]``
 - Global ``Delta`` union TypeAdapter: validates one delta per category by kind
   and round-trips losslessly (capstone assertion for the whole delta foundation)
-- Package-level re-export (``from pgschemadiff.domain.delta import …``)
+- Package-level re-export (``from domain.delta import …``)
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-import pgschemadiff.domain.delta as _delta_pkg
-from pgschemadiff.domain.constraint import PrimaryKeyConstraint
-from pgschemadiff.domain.delta import (
+import domain.delta as _delta_pkg
+from domain.constraint import PrimaryKeyConstraint
+from domain.delta import (
     AddConstraint,
     AlterExtension,
     AlterTableAttrs,
@@ -40,12 +40,12 @@ from pgschemadiff.domain.delta import (
     ExtensionDelta,
     SchemaDelta,
 )
-from pgschemadiff.domain.delta.base import DeltaOp
-from pgschemadiff.domain.delta.column import SetColumnNullability
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn, IndexMethod
-from pgschemadiff.domain.schema import Schema
+from domain.delta.base import DeltaOp
+from domain.delta.column import SetColumnNullability
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn, IndexMethod
+from domain.schema import Schema
 
 # ---------------------------------------------------------------------------
 # Shared helpers / fixtures

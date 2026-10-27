@@ -1,11 +1,11 @@
 import pytest
 
-from pgschemadiff.application.diff.comparators import SchemaComparator
-from pgschemadiff.domain.delta.schema import CreateSchema, DropSchema
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.shared.errors import DiffError
+from application.diff.comparators import SchemaComparator
+from domain.delta.schema import CreateSchema, DropSchema
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.table import Table
+from shared.errors import DiffError
 
 
 def _schema(*, owner: str | None = None, comment: str | None = None) -> Schema:

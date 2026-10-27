@@ -3,15 +3,15 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AlterTriggerEnabled,
     CreateTrigger,
     Delta,
     DropTrigger,
     ReplaceTrigger,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.trigger import Trigger
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.trigger import Trigger
 
 
 def _trigger(

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pgschemadiff.domain.models import ConnectionInfo, Profile
-from pgschemadiff.infrastructure.config.yaml_loader import ProfileLoader
+from domain.models import ConnectionInfo, Profile
+from infrastructure.config.yaml_loader import ProfileLoader
 
 
 def _make_profile(name: str, src_host: str = "src", tgt_host: str = "tgt") -> Profile:

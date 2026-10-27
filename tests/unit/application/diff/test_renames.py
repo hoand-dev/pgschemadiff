@@ -4,27 +4,27 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.comparators.column import ColumnComparator
-from pgschemadiff.application.diff.comparators.constraint import ConstraintComparator
-from pgschemadiff.application.diff.comparators.index import IndexComparator
-from pgschemadiff.application.diff.comparators.table import TableComparator
-from pgschemadiff.application.diff.engine import DiffEngine
-from pgschemadiff.application.diff.renames import RenameAnnotations
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import UniqueConstraint
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.column import ColumnComparator
+from application.diff.comparators.constraint import ConstraintComparator
+from application.diff.comparators.index import IndexComparator
+from application.diff.comparators.table import TableComparator
+from application.diff.engine import DiffEngine
+from application.diff.renames import RenameAnnotations
+from domain.column import Column
+from domain.constraint import UniqueConstraint
+from domain.database import Database
+from domain.delta import (
     AlterColumnType,
     CreateTable,
     DropTable,
     RenameColumn,
     RenameTable,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.index import Index, IndexKeyColumn
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import PartitionOf, Table
-from pgschemadiff.shared.errors import DiffError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.index import Index, IndexKeyColumn
+from domain.schema import Schema
+from domain.table import PartitionOf, Table
+from shared.errors import DiffError
 
 
 def _document(*entries: dict[str, str]) -> dict[str, object]:

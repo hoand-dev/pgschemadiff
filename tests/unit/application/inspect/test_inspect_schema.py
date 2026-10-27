@@ -30,16 +30,16 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from pgschemadiff.application.inspect.inspect_schema import inspect_schema
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.domain.table import Table
-from pgschemadiff.presentation.cli.commands.inspect import inspect_cmd
-from pgschemadiff.presentation.cli.main import app
-from pgschemadiff.shared.errors import InspectionError
+from application.inspect.inspect_schema import inspect_schema
+from domain.column import Column
+from domain.database import Database
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from domain.table import Table
+from presentation.cli.commands.inspect import inspect_cmd
+from presentation.cli.main import app
+from shared.errors import InspectionError
 
 # ---------------------------------------------------------------------------
 # Shared helpers / fixtures
@@ -228,7 +228,7 @@ def test_inspect_cmd_prints_json_to_stdout(capsys: pytest.CaptureFixture[str]) -
     db = _make_minimal_database()
 
     with patch(
-        "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+        "presentation.cli.commands.inspect.asyncio.run",
         side_effect=_make_asyncio_run_stub(return_value=_json_for(db)),
     ):
         inspect_cmd(conn_url="postgresql://localhost/mydb", schemas=None)
@@ -243,7 +243,7 @@ def test_inspect_cmd_raises_exit_on_inspection_error() -> None:
     """``inspect_cmd`` must raise ``typer.Exit(code=1)`` on InspectionError."""
     with (
         patch(
-            "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+            "presentation.cli.commands.inspect.asyncio.run",
             side_effect=_make_asyncio_run_stub(exc=InspectionError("fail")),
         ),
         pytest.raises(typer.Exit) as exc_info,
@@ -267,7 +267,7 @@ def test_inspect_cmd_passes_schemas_to_run() -> None:
         return _json_for(db)
 
     with patch(
-        "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+        "presentation.cli.commands.inspect.asyncio.run",
         side_effect=tracking_stub,
     ):
         inspect_cmd(conn_url="postgresql://localhost/mydb", schemas=["public"])
@@ -287,7 +287,7 @@ def test_cli_inspect_exits_zero_and_emits_json() -> None:
     runner = CliRunner()
 
     with patch(
-        "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+        "presentation.cli.commands.inspect.asyncio.run",
         side_effect=_make_asyncio_run_stub(return_value=_json_for(db)),
     ):
         result = runner.invoke(app, ["inspect", "postgresql://localhost/mydb"])
@@ -307,7 +307,7 @@ def test_cli_inspect_json_contains_table() -> None:
     runner = CliRunner()
 
     with patch(
-        "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+        "presentation.cli.commands.inspect.asyncio.run",
         side_effect=_make_asyncio_run_stub(return_value=_json_for(db)),
     ):
         result = runner.invoke(app, ["inspect", "postgresql://localhost/mydb"])
@@ -329,7 +329,7 @@ def test_cli_inspect_exits_one_on_inspection_error() -> None:
     runner = CliRunner()
 
     with patch(
-        "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+        "presentation.cli.commands.inspect.asyncio.run",
         side_effect=_make_asyncio_run_stub(exc=InspectionError("boom")),
     ):
         result = runner.invoke(app, ["inspect", "postgresql://localhost/mydb"])
@@ -343,7 +343,7 @@ def test_cli_inspect_error_message_in_output() -> None:
     runner = CliRunner()
 
     with patch(
-        "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+        "presentation.cli.commands.inspect.asyncio.run",
         side_effect=_make_asyncio_run_stub(exc=InspectionError("refused")),
     ):
         result = runner.invoke(app, ["inspect", "postgresql://localhost/mydb"])
@@ -363,13 +363,13 @@ def test_cli_inspect_with_schema_filter_passes_schemas() -> None:
         schemas_seen.append(schemas)
         # Call the real implementation with asyncio.run safely stubbed
         with patch(
-            "pgschemadiff.presentation.cli.commands.inspect.asyncio.run",
+            "presentation.cli.commands.inspect.asyncio.run",
             side_effect=_make_asyncio_run_stub(return_value=_json_for(db)),
         ):
             inspect_cmd(conn_url=conn_url, schemas=schemas)
 
     runner = CliRunner()
-    with patch("pgschemadiff.presentation.cli.main.inspect_cmd", side_effect=capturing_inspect_cmd):
+    with patch("presentation.cli.main.inspect_cmd", side_effect=capturing_inspect_cmd):
         result = runner.invoke(
             app,
             ["inspect", "postgresql://localhost/mydb", "--schema", "public"],
@@ -458,7 +458,7 @@ async def test_cli_connection_pool_timeout_exits_one() -> None:
         with (
             redirect_stderr(stderr_capture),
             patch(
-                "pgschemadiff.presentation.cli.commands.inspect.Pool",
+                "presentation.cli.commands.inspect.Pool",
                 new=_pool_raising(pool_timeout_exc),
             ),
         ):
@@ -497,7 +497,7 @@ async def test_cli_connection_operational_error_exits_one() -> None:
         with (
             redirect_stderr(stderr_capture),
             patch(
-                "pgschemadiff.presentation.cli.commands.inspect.Pool",
+                "presentation.cli.commands.inspect.Pool",
                 new=_pool_raising(op_error_exc),
             ),
         ):

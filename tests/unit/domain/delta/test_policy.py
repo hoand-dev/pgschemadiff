@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from pgschemadiff.domain.delta import (
+from domain.delta import (
     AlterPolicy,
     CreatePolicy,
     Delta,
@@ -11,8 +11,8 @@ from pgschemadiff.domain.delta import (
     DropPolicy,
     ReplacePolicy,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.policy import Policy
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.policy import Policy
 
 
 def _policy(*, name: str = "items_policy", **updates: object) -> Policy:

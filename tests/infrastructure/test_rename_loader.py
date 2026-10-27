@@ -6,9 +6,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from pgschemadiff.application.diff.renames import RenameAnnotations
-from pgschemadiff.infrastructure.config.rename_loader import load_renames
-from pgschemadiff.shared.errors import DiffError
+from application.diff.renames import RenameAnnotations
+from infrastructure.config.rename_loader import load_renames
+from shared.errors import DiffError
 
 if TYPE_CHECKING:
     from pathlib import Path

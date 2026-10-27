@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.enum_type import EnumType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
 def _enum_ref(name: str = "mood", namespace: str = "public") -> ObjectRef:

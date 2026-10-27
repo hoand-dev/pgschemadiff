@@ -1,17 +1,17 @@
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.domain.delta.base import DeltaSet
-from pgschemadiff.domain.delta.materialized_view import (
+from application.diff.dependencies import order_deltas
+from domain.delta.base import DeltaSet
+from domain.delta.materialized_view import (
     CreateMaterializedView,
     DropMaterializedView,
 )
-from pgschemadiff.domain.delta.sequence import CreateSequence, DropSequence
-from pgschemadiff.domain.delta.table import CreateTable, DropTable
-from pgschemadiff.domain.delta.view import CreateView, DropView
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.materialized_view import MaterializedView
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import Table
-from pgschemadiff.domain.view import View
+from domain.delta.sequence import CreateSequence, DropSequence
+from domain.delta.table import CreateTable, DropTable
+from domain.delta.view import CreateView, DropView
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.materialized_view import MaterializedView
+from domain.sequence import Sequence
+from domain.table import Table
+from domain.view import View
 
 
 def _ref(kind: ObjectKind, name: str) -> ObjectRef:

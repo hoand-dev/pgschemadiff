@@ -4,17 +4,17 @@ from time import perf_counter
 import psycopg
 import pytest
 
-from pgschemadiff.application.diff.compare_schemas import (
+from application.diff.compare_schemas import (
     SchemaComparisonResult,
     compare_schemas_with_snapshots,
 )
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.application.migration.render import render_bundle
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.ports import SchemaInspector
-from pgschemadiff.presentation.composition import open_inspectors
+from application.diff.fingerprint import schema_fingerprint
+from application.migration.generate import generate_migration
+from application.migration.render import render_bundle
+from application.sql_emit.risk import RiskLevel
+from domain.database import Database
+from domain.ports import SchemaInspector
+from presentation.composition import open_inspectors
 from tests.benchmark.workload import BenchWorkload, count_objects, seed_sql
 
 

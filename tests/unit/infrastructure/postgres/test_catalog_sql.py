@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 # Helpers
 # ---------------------------------------------------------------------------
 
-_CATALOG_PKG = "pgschemadiff.infrastructure.postgres.catalog"
+_CATALOG_PKG = "infrastructure.postgres.catalog"
 
 
 def _load_sql(filename: str) -> str:

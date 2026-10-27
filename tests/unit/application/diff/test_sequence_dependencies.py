@@ -2,20 +2,20 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.diff.dependencies import order_deltas
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.delta.base import DeltaSet
-from pgschemadiff.domain.delta.column import AddColumn, DropColumn, SetColumnDefault
-from pgschemadiff.domain.delta.sequence import (
+from application.diff.dependencies import order_deltas
+from domain.column import Column
+from domain.delta.base import DeltaSet
+from domain.delta.column import AddColumn, DropColumn, SetColumnDefault
+from domain.delta.sequence import (
     AlterSequenceOwnedBy,
     AlterSequenceOwner,
     CreateSequence,
     DropSequence,
 )
-from pgschemadiff.domain.delta.table import AlterTableAttrs, CreateTable, DropTable
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.sequence import Sequence
-from pgschemadiff.domain.table import Table
+from domain.delta.table import AlterTableAttrs, CreateTable, DropTable
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.sequence import Sequence
+from domain.table import Table
 
 
 def _ref(kind: ObjectKind, name: str) -> ObjectRef:

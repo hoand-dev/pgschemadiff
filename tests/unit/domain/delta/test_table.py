@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.domain.delta.table`` (task P2-DOM-01b / RF-B).
+"""Unit tests for ``domain.delta.table`` (task P2-DOM-01b / RF-B).
 
 Covers:
 - Construction of each concrete table-level delta subclass
@@ -8,7 +8,7 @@ Covers:
 - ``sort_key`` behaviour for table targets
 - Discriminated-union round-trip via ``TypeAdapter[TableDelta]``
   (``model_validate`` / ``model_dump`` selects the right subclass by ``kind``)
-- Package-level re-export (``from pgschemadiff.domain.delta import …``)
+- Package-level re-export (``from domain.delta import …``)
 - ``AlterTableAttrs`` must change at least one attr (all-None rejected)
 - ``RenameTable`` target/old_name consistency + old != new validators
 - ``CreateTable``/``DropTable`` target must equal table.ref
@@ -23,9 +23,9 @@ import pydantic
 import pytest
 from pydantic import Field, TypeAdapter, ValidationError
 
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.constraint import PrimaryKeyConstraint
-from pgschemadiff.domain.delta import (
+from domain.column import Column
+from domain.constraint import PrimaryKeyConstraint
+from domain.delta import (
     AlterTableAttrs,
     CreateTable,
     DeltaOp,
@@ -33,9 +33,9 @@ from pgschemadiff.domain.delta import (
     RenameTable,
     TableDelta,
 )
-from pgschemadiff.domain.delta.base import DeltaBase
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
+from domain.delta.base import DeltaBase
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
 
 # ---------------------------------------------------------------------------
 # Shared helpers / fixtures
@@ -812,30 +812,30 @@ def test_op_based_union_would_collide() -> None:
 
 @pytest.mark.unit
 def test_package_exports_create_table() -> None:
-    """CreateTable is importable from pgschemadiff.domain.delta."""
+    """CreateTable is importable from domain.delta."""
     assert issubclass(CreateTable, object)
 
 
 @pytest.mark.unit
 def test_package_exports_drop_table() -> None:
-    """DropTable is importable from pgschemadiff.domain.delta."""
+    """DropTable is importable from domain.delta."""
     assert issubclass(DropTable, object)
 
 
 @pytest.mark.unit
 def test_package_exports_rename_table() -> None:
-    """RenameTable is importable from pgschemadiff.domain.delta."""
+    """RenameTable is importable from domain.delta."""
     assert issubclass(RenameTable, object)
 
 
 @pytest.mark.unit
 def test_package_exports_alter_table_attrs() -> None:
-    """AlterTableAttrs is importable from pgschemadiff.domain.delta."""
+    """AlterTableAttrs is importable from domain.delta."""
     assert issubclass(AlterTableAttrs, object)
 
 
 @pytest.mark.unit
 def test_package_exports_table_delta() -> None:
-    """TableDelta is importable from pgschemadiff.domain.delta (verified via top-level import)."""
-    # TableDelta was imported from pgschemadiff.domain.delta at the top of this file.
+    """TableDelta is importable from domain.delta (verified via top-level import)."""
+    # TableDelta was imported from domain.delta at the top of this file.
     assert TableDelta is not None

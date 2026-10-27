@@ -19,44 +19,44 @@ from textual.content import Content
 from textual.widgets import Button, ContentSwitcher, DataTable, Input, Select, Static
 from typer.testing import CliRunner
 
-import pgschemadiff.presentation.tui.app as tui_app_module
-from pgschemadiff.application.diff.compare_schemas import SchemaComparisonResult
-from pgschemadiff.application.diff.fingerprint import schema_fingerprint
-from pgschemadiff.application.migration.apply import apply_migration
-from pgschemadiff.application.migration.generate import assess_deltas, generate_migration
-from pgschemadiff.application.migration.history import (
+import presentation.tui.app as tui_app_module
+from application.diff.compare_schemas import SchemaComparisonResult
+from application.diff.fingerprint import schema_fingerprint
+from application.migration.apply import apply_migration
+from application.migration.generate import assess_deltas, generate_migration
+from application.migration.history import (
     MigrationHistoryRun,
     MigrationHistoryUnavailableError,
     MigrationHistoryUnit,
 )
-from pgschemadiff.application.migration.ports import UnitFailure
-from pgschemadiff.application.migration.render import RenderedBundle, render_bundle
-from pgschemadiff.application.sql_emit.risk import RiskLevel
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import CreateSchema, DeltaBase, DeltaSet, DropSchema
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.models import ConnectionInfo, Profile
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.infrastructure.fs.migration_writer import FilesystemMigrationWriter
-from pgschemadiff.infrastructure.postgres.history import PostgresMigrationHistoryReader
-from pgschemadiff.presentation.cli.main import app as cli_app
-from pgschemadiff.presentation.composition import TuiDependencies, create_tui_dependencies
-from pgschemadiff.presentation.tui import PgsdApp
-from pgschemadiff.presentation.tui._mock import DIFFS
-from pgschemadiff.presentation.tui.app import _VIEW_CHORDS
-from pgschemadiff.presentation.tui.screens.help import HelpScreen
-from pgschemadiff.presentation.tui.screens.main import MainScreen
-from pgschemadiff.presentation.tui.views import DiffView, MigrationView
-from pgschemadiff.presentation.tui.views._common import (
+from application.migration.ports import UnitFailure
+from application.migration.render import RenderedBundle, render_bundle
+from application.sql_emit.risk import RiskLevel
+from domain.database import Database
+from domain.delta import CreateSchema, DeltaBase, DeltaSet, DropSchema
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.models import ConnectionInfo, Profile
+from domain.schema import Schema
+from infrastructure.fs.migration_writer import FilesystemMigrationWriter
+from infrastructure.postgres.history import PostgresMigrationHistoryReader
+from presentation.cli.main import app as cli_app
+from presentation.composition import TuiDependencies, create_tui_dependencies
+from presentation.tui import PgsdApp
+from presentation.tui._mock import DIFFS
+from presentation.tui.app import _VIEW_CHORDS
+from presentation.tui.screens.help import HelpScreen
+from presentation.tui.screens.main import MainScreen
+from presentation.tui.views import DiffView, MigrationView
+from presentation.tui.views._common import (
     AiRequested,
     ApplyRequested,
     DiffRequested,
     sql_content,
     sql_markup,
 )
-from pgschemadiff.presentation.tui.views.connection import ProfileSelected
-from pgschemadiff.presentation.tui.views.history import HistoryView
-from pgschemadiff.presentation.tui.widgets import Cmdbar
+from presentation.tui.views.connection import ProfileSelected
+from presentation.tui.views.history import HistoryView
+from presentation.tui.widgets import Cmdbar
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -64,10 +64,10 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
-    from pgschemadiff.application.migration.apply import ApplyEvent, ApplyResult
-    from pgschemadiff.application.migration.bundle import BundleUnit, ValidatedBundle
-    from pgschemadiff.application.migration.model import MigrationPlan
-    from pgschemadiff.application.migration.ports import (
+    from application.migration.apply import ApplyEvent, ApplyResult
+    from application.migration.bundle import BundleUnit, ValidatedBundle
+    from application.migration.model import MigrationPlan
+    from application.migration.ports import (
         BundleReader,
         MigrationExecutor,
         MigrationHistoryReader,
@@ -76,8 +76,8 @@ if TYPE_CHECKING:
         RunFinishStatus,
         StatementObserver,
     )
-    from pgschemadiff.infrastructure.config.yaml_loader import ProfileLoader
-    from pgschemadiff.presentation.composition import (
+    from infrastructure.config.yaml_loader import ProfileLoader
+    from presentation.composition import (
         CompareCallable,
         ExecutorFactory,
         InspectorScope,

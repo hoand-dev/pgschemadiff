@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING
 import psycopg
 import pytest
 
-from pgschemadiff.application.migration.apply import ApplyResult, apply_migration
-from pgschemadiff.application.migration.bundle import load_bundle
-from pgschemadiff.application.sql_emit.risk import RiskLevel, classify_risk
-from pgschemadiff.domain.delta import (
+from application.migration.apply import ApplyResult, apply_migration
+from application.migration.bundle import load_bundle
+from application.sql_emit.risk import RiskLevel, classify_risk
+from domain.delta import (
     AlterSequenceOptions,
     CreateIndex,
     CreateSequence,
@@ -20,11 +20,11 @@ from pgschemadiff.domain.delta import (
     ReplaceMaterializedView,
     ReplaceView,
 )
-from pgschemadiff.infrastructure.fs.bundle_reader import FilesystemBundleReader
-from pgschemadiff.infrastructure.fs.migration_writer import FilesystemMigrationWriter
-from pgschemadiff.infrastructure.postgres.applier import open_executor
-from pgschemadiff.presentation.cli.commands.diff import compare_urls
-from pgschemadiff.shared.errors import ApplyMigrationError, RiskGateError
+from infrastructure.fs.bundle_reader import FilesystemBundleReader
+from infrastructure.fs.migration_writer import FilesystemMigrationWriter
+from infrastructure.postgres.applier import open_executor
+from presentation.cli.commands.diff import compare_urls
+from shared.errors import ApplyMigrationError, RiskGateError
 from tests.integration._plans import generate_test_migration
 
 if TYPE_CHECKING:

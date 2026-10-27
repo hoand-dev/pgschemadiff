@@ -3,15 +3,15 @@ from collections.abc import Iterable
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.application.sql_emit.table_emitter import handlers
-from pgschemadiff.domain.column import Column, GeneratedTiming, IdentitySpec
-from pgschemadiff.domain.constraint import CheckConstraint
-from pgschemadiff.domain.delta.base import DeltaBase
-from pgschemadiff.domain.delta.table import AlterTableAttrs, CreateTable, DropTable, RenameTable
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
-from pgschemadiff.shared.errors import MigrationError
+from application.sql_emit.emitter import SqlStatement
+from application.sql_emit.table_emitter import handlers
+from domain.column import Column, GeneratedTiming, IdentitySpec
+from domain.constraint import CheckConstraint
+from domain.delta.base import DeltaBase
+from domain.delta.table import AlterTableAttrs, CreateTable, DropTable, RenameTable
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.table import PartitionInfo, PartitionOf, PartitionStrategy, Table
+from shared.errors import MigrationError
 
 
 def _table_ref(namespace: str = "Sales", name: str = 'Order"Items') -> ObjectRef:

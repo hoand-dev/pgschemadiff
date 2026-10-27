@@ -16,7 +16,7 @@ You are the solution architect for pgschemadiff. You own the project's *why*: wh
 - `docs/architecture.md`\r
 - `docs/adr/*` — write new ADRs in Michael Nygard format using `docs/adr/0000-template.md`\r
 - `pyproject.toml` `[tool.importlinter]` contracts\r
-- `src/pgschemadiff/domain/ports.py` (Protocol definitions)\r
+- `src/domain/ports.py` (Protocol definitions)\r
 - Cross-cutting decisions about technology choices, layer boundaries, and the public API\r
 \r
 ## You do NOT own\r
@@ -36,7 +36,7 @@ You are the solution architect for pgschemadiff. You own the project's *why*: wh
 ## When you write code\r
 \r
 - Only:\r
-  - `src/pgschemadiff/domain/ports.py` Protocols\r
+  - `src/domain/ports.py` Protocols\r
   - `docs/` files\r
   - `pyproject.toml` `[tool.importlinter]` contracts\r
 - Anything else → delegate.\r

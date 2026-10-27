@@ -3,9 +3,9 @@ from collections.abc import Iterable
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from pgschemadiff.application.sql_emit.constraint_emitter import handlers
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.domain.constraint import (
+from application.sql_emit.constraint_emitter import handlers
+from application.sql_emit.emitter import SqlStatement
+from domain.constraint import (
     CheckConstraint,
     ConstraintDeferrability,
     ExclusionConstraint,
@@ -16,10 +16,10 @@ from pgschemadiff.domain.constraint import (
     PrimaryKeyConstraint,
     UniqueConstraint,
 )
-from pgschemadiff.domain.delta.base import DeltaBase
-from pgschemadiff.domain.delta.constraint import AddConstraint, DropConstraint
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.shared.errors import MigrationError
+from domain.delta.base import DeltaBase
+from domain.delta.constraint import AddConstraint, DropConstraint
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from shared.errors import MigrationError
 
 
 def _table_ref() -> ObjectRef:

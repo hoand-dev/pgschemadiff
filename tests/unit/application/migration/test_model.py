@@ -3,18 +3,18 @@ from datetime import UTC, datetime
 
 import pytest
 
-from pgschemadiff.application.migration import MigrationPlan, generate_migration
-from pgschemadiff.application.migration.model import (
+from application.migration import MigrationPlan, generate_migration
+from application.migration.model import (
     IRREVERSIBILITY_REASON,
     MigrationDeltaAssessment,
     MigrationPlanUnit,
 )
-from pgschemadiff.application.sql_emit.emitter import SqlStatement
-from pgschemadiff.application.sql_emit.risk import RiskLevel, classify_risk
-from pgschemadiff.application.sql_emit.transaction import TransactionUnit
-from pgschemadiff.domain.delta import CreateSchema, DeltaSet
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
+from application.sql_emit.emitter import SqlStatement
+from application.sql_emit.risk import RiskLevel, classify_risk
+from application.sql_emit.transaction import TransactionUnit
+from domain.delta import CreateSchema, DeltaSet
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
 
 
 def _create_schema(name: str) -> CreateSchema:

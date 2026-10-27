@@ -1,10 +1,10 @@
 import pytest
 
-from pgschemadiff.application.diff.comparators.enum import EnumComparator
-from pgschemadiff.application.diff.engine import DiffEngine
-from pgschemadiff.application.migration.generate import generate_migration
-from pgschemadiff.domain.database import Database
-from pgschemadiff.domain.delta import (
+from application.diff.comparators.enum import EnumComparator
+from application.diff.engine import DiffEngine
+from application.migration.generate import generate_migration
+from domain.database import Database
+from domain.delta import (
     AddEnumValue,
     AlterEnumAttrs,
     CreateEnum,
@@ -12,10 +12,10 @@ from pgschemadiff.domain.delta import (
     DropEnum,
     ReplaceEnumLabels,
 )
-from pgschemadiff.domain.enum_type import EnumType
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
-from pgschemadiff.shared.errors import DiffError, RiskGateError
+from domain.enum_type import EnumType
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
+from shared.errors import DiffError, RiskGateError
 
 
 def _enum(

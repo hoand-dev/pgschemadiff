@@ -1,4 +1,4 @@
-"""Unit tests for ``pgschemadiff.domain.delta.base`` (tasks P2-DOM-01a, P2-DOM-01f).
+"""Unit tests for ``domain.delta.base`` (tasks P2-DOM-01a, P2-DOM-01f).
 
 Covers:
 - DeltaOp StrEnum membership and value round-trip
@@ -12,7 +12,7 @@ Covers:
 - DeltaSet JSON round-trip (lossless: concrete subclass and payload preserved
   via the kind-discriminated Delta union introduced in P2-DOM-01f)
 - DeltaSet model_dump shape
-- Package-level re-export via ``from pgschemadiff.domain.delta import ...``
+- Package-level re-export via ``from domain.delta import ...``
 
 Note: DeltaSet.deltas is typed as tuple[Delta, ...] (the global discriminated
 union) since P2-DOM-01f.  Tests that exercise DeltaSet must use REAL concrete
@@ -28,12 +28,12 @@ from typing import Literal
 import pytest
 from pydantic import ValidationError
 
-from pgschemadiff.domain.delta import DeltaBase, DeltaOp, DeltaSet
-from pgschemadiff.domain.delta.schema import AlterExtension, CreateSchema, DropSchema
-from pgschemadiff.domain.delta.table import AlterTableAttrs
-from pgschemadiff.domain.extension import Extension
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.schema import Schema
+from domain.delta import DeltaBase, DeltaOp, DeltaSet
+from domain.delta.schema import AlterExtension, CreateSchema, DropSchema
+from domain.delta.table import AlterTableAttrs
+from domain.extension import Extension
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.schema import Schema
 
 # ---------------------------------------------------------------------------
 # Concrete test subclasses for DeltaBase-only tests (NOT stored in DeltaSet)
@@ -775,7 +775,7 @@ def test_delta_set_rejects_bare_delta_base() -> None:
 @pytest.mark.unit
 def test_package_exports_delta_op() -> None:
     """DeltaOp is importable from the package root (verified via top-level import)."""
-    # DeltaOp was imported from pgschemadiff.domain.delta at the top of this file.
+    # DeltaOp was imported from domain.delta at the top of this file.
     assert DeltaOp.CREATE.value == "create"
 
 

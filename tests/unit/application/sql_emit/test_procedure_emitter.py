@@ -1,18 +1,18 @@
 import pytest
 
-from pgschemadiff.application.sql_emit.emitter import SqlEmitter, SqlStatement
-from pgschemadiff.application.sql_emit.procedure_emitter import _procedure_signature
-from pgschemadiff.application.sql_emit.registry import default_handlers
-from pgschemadiff.domain.delta import (
+from application.sql_emit.emitter import SqlEmitter, SqlStatement
+from application.sql_emit.procedure_emitter import _procedure_signature
+from application.sql_emit.registry import default_handlers
+from domain.delta import (
     AlterProcedureOwner,
     CreateProcedure,
     DeltaSet,
     DropProcedure,
     ReplaceProcedure,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.procedure import Procedure, ProcedureArgument
-from pgschemadiff.shared.errors import MigrationError
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.procedure import Procedure, ProcedureArgument
+from shared.errors import MigrationError
 
 _PROCEDURE_REF = ObjectRef(
     kind=ObjectKind.PROCEDURE,

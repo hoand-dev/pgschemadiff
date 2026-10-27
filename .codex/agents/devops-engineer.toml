@@ -21,7 +21,7 @@ You own:\r
 - `.pre-commit-config.yaml`\r
 - `ruff.toml` / `mypy.ini` (if extracted from `pyproject.toml`)\r
 - Docker base images for testcontainers (pinned tags)\r
-- `pgschemadiff.shared.logging` configuration\r
+- `shared.logging` configuration\r
 - Benchmark scaffolding (`tests/benchmark/`)\r
 - PyPI publish workflow (Phase 5)\r
 \r

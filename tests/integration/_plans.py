@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from pgschemadiff.application.migration.generate import generate_migration
+from application.migration.generate import generate_migration
 
 if TYPE_CHECKING:
-    from pgschemadiff.application.migration.model import MigrationPlan
-    from pgschemadiff.domain.delta import DeltaSet
+    from application.migration.model import MigrationPlan
+    from domain.delta import DeltaSet
 
 # Format 2 bundles require fingerprints; these tests apply through the
 # application layer, which does not run the presentation-level source guard.

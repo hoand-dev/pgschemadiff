@@ -20,17 +20,17 @@ Do not invent screens speculatively — Phase 0 plan explicitly defers this.
 1. `docs/ui-design.md` (the spec)
 2. `docs/PROJECT_CONTEXT.md` and `docs/TASKS.md`
 3. `docs/architecture.md` (esp. the data-flow section)
-4. The CLI in `src/pgschemadiff/presentation/cli/` — your screens call the **same** application use cases the CLI does
+4. The CLI in `src/presentation/cli/` — your screens call the **same** application use cases the CLI does
 
 ## Standards
 
-- All screens live under `src/pgschemadiff/presentation/tui/`
+- All screens live under `src/presentation/tui/`
 - Use Textual ≥0.83 idioms: `App`, `Screen`, `Widget` subclasses, reactive attributes
 - Long-running calls go through Textual workers; use `@work(thread=False)` and `await`
 - Never call `asyncio.run` inside a screen — Textual owns the loop
 - The TUI imports only:
-  - `pgschemadiff.application.*` (use cases)
-  - `pgschemadiff.shared.*`
+  - `application.*` (use cases)
+  - `shared.*`
   - `textual.*`, `rich.*`
   - stdlib
 - No psycopg, no `infrastructure/` imports in the TUI

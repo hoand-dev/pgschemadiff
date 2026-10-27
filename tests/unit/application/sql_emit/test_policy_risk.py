@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import pytest
 
-from pgschemadiff.application.sql_emit.risk import RiskLevel, classify_risk
-from pgschemadiff.domain.column import Column
-from pgschemadiff.domain.delta import (
+from application.sql_emit.risk import RiskLevel, classify_risk
+from domain.column import Column
+from domain.delta import (
     AlterPolicy,
     AlterTableAttrs,
     CreatePolicy,
@@ -12,9 +12,9 @@ from pgschemadiff.domain.delta import (
     DropPolicy,
     ReplacePolicy,
 )
-from pgschemadiff.domain.identity import ObjectKind, ObjectRef, QualifiedName
-from pgschemadiff.domain.policy import Policy
-from pgschemadiff.domain.table import Table
+from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.policy import Policy
+from domain.table import Table
 
 
 def _policy(**updates: object) -> Policy:
