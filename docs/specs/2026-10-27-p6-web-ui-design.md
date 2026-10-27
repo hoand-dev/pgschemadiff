@@ -40,38 +40,67 @@ design).
 
 ## 1. Architecture and components
 
+The web adapter is its own top-level package `web` in `src/web/`, next to
+`src/pgschemadiff/` (user decision). Shared, Textual-free presentation code
+stays in `pgschemadiff.presentation`.
+
 ```
 src/pgschemadiff/presentation/
-  workflow.py      NEW — presentation-agnostic async orchestration extracted
-                   from tui/app.py; used by both TUI and web
-  web/
-    __init__.py
-    server.py      Starlette app: routes, security middleware, static mount,
-                   SPA fallback, uvicorn launch
-    api.py         JSON handlers; call workflow.py / use cases
-    session.py     in-memory state: selected profile, comparison, plan,
-                   bundle, apply runs (single user, like TuiSession)
-    serialize.py   application results -> JSON view models
-    static/        index.html, theme.css, app.js (built), fonts/
-web-src/           JSX sources ported from the reference, package.json,
-                   esbuild build script
+  workflow.py      NEW — async orchestration extracted from tui/app.py;
+                   used by TUI and web
+  viewdata.py      NEW — pure display helpers extracted from tui/ (object
+                   names, snapshot lookup, inline changes, tree rows, counts)
+  cli/commands/web.py   NEW — `pgsd web`; the only module in pgschemadiff
+                   that imports `web`
+src/web/                 top-level package `web` (shipped in the wheel)
+  __init__.py
+  launch.py      token, free port, uvicorn on 127.0.0.1, open browser
+  server.py      Starlette app: routes, security middleware, static, SPA
+                 fallback
+  api.py         JSON handlers; call pgschemadiff.presentation.workflow
+  session.py     in-memory state: profile, comparison, plan, written bundle,
+                 validated bundle, apply runs (single user, like TuiSession)
+  runs.py        apply run registry: event buffer, SSE replay, cancel
+  serialize.py   application results -> JSON view models (uses viewdata.py)
+  static/        built output: index.html, theme.css, app.js, fonts/
+  frontend/      JSX sources, package.json, build script — NOT shipped
 ```
 
 - Command: `pgsd web [--port 0] [--no-open] [--config PATH]`. Port `0`
   picks a free port. The server always binds `127.0.0.1`; there is no
   `--host` option.
 - Dependencies are built with the existing `presentation/composition.py`
-  (`TuiDependencies`, `open_inspector(s)`, `compare_conninfo`,
+  (`TuiDependencies`, `open_inspector`, `compare_conninfo`,
   `check_connectivity`, writer/reader factories). Web is a third presentation
   adapter next to CLI and TUI.
 - New optional extra `[web]` = `starlette`, `uvicorn`. CLI-only users do not
   install them. `pgsd web` without the extra exits with code 2 and the hint
   `pip install 'pgschemadiff[web]'`. `httpx` is added to `dev` for
-  `starlette.testclient`.
-- Node and esbuild are needed only to rebuild the frontend.
-- Import-linter: two new forbidden contracts — `pgschemadiff.presentation.web`
-  must not import `textual`; `pgschemadiff.presentation.tui` must not import
-  `starlette` or `uvicorn`. `workflow.py` imports neither.
+  `starlette.testclient`; `dev` also pulls `starlette` and `uvicorn` so CI
+  type-checks and tests `web`.
+- Packaging (hatch): wheel `packages = ["src/pgschemadiff", "src/web"]`,
+  sdist includes `src/web`; both exclude `src/web/frontend/`. So
+  `node_modules/` and JSX never ship; `static/` does.
+  `scripts/check_dist.py` requires `web/*.py` and `web/static/` files and
+  forbids `web/frontend/`.
+- Tooling: `known-first-party = ["pgschemadiff", "web"]` (ruff isort),
+  coverage `source` adds `src/web`, mypy already covers `src/`.
+- Import-linter: `root_packages = ["pgschemadiff", "web"]` and three
+  contracts:
+  1. `pgschemadiff` must not import `web`, except
+     `pgschemadiff.presentation.cli.commands.web -> web.launch`
+     (`ignore_imports`).
+  2. `web` must not import `textual`, `pgschemadiff.presentation.tui`,
+     `pgschemadiff.presentation.cli`, or `pgschemadiff.infrastructure`
+     directly (`allow_indirect_imports = true`, since `composition.py`
+     legitimately reaches infrastructure).
+  3. `pgschemadiff.presentation.tui` must not import `starlette`, `uvicorn`.
+  `workflow.py` and `viewdata.py` import neither Textual nor Starlette.
+- Name risk: the import name `web` is generic. Another installed
+  distribution that ships a top-level `web` module (e.g. web.py) would
+  collide in `site-packages`. Accepted for now; renaming the directory (e.g.
+  `src/pgsd_web/`) is a mechanical change if it ever bites, and must happen
+  before the first PyPI publish if a collision is found.
 - State lives in the server process. Stopping the server drops it, as with
   the TUI. Migration history is always read from the target database.
 
@@ -94,7 +123,8 @@ did not change behaviour.
 The same applies to pure display data (grouping deltas by schema, add/mod/del
 counts, the sidebar tree): if `tui/` already computes it widget-free, it is
 moved to a shared module (as `report/model.py` does for the HTML report)
-instead of being rewritten in `web/serialize.py`.
+instead of being rewritten in `web/serialize.py`. That module is
+`pgschemadiff/presentation/viewdata.py`.
 
 ## 2. API
 
@@ -109,7 +139,7 @@ All routes under `/api`, JSON bodies and responses.
 | | `GET /api/comparison` | current result or `null` (used after reload / deep link) |
 | Migration | `POST /api/migration` `{max_risk}` | `generate_migration` + `render_bundle`; forward and rollback SQL, units, risk |
 | | `POST /api/migration/write` `{output_dir}` | `FilesystemMigrationWriter` |
-| Apply | `POST /api/apply/bundle` `{path}` or `{}` | `load_bundle` from a directory, or the plan just generated |
+| Apply | `POST /api/apply/bundle` `{path?}` | `load_bundle` from `path`, default the bundle last written by `/api/migration/write`; as in the TUI, apply always runs a bundle saved on disk |
 | | `POST /api/apply` `{dry_run, approve_destructive, lock_timeout_ms, statement_timeout_ms}` | guard, then dry-run or `apply_migration`; returns `{run_id}` |
 | | `GET /api/apply/{run_id}` | run summary and status |
 | | `GET /api/apply/{run_id}/events` | SSE stream of `ApplyEvent` |
@@ -120,9 +150,10 @@ All routes under `/api`, JSON bodies and responses.
 
 Rules:
 
-- **Errors:** HTTP 4xx/5xx with `{"error": "<message>"}`. Messages come from
-  the existing i18n catalog (`presentation/i18n.py`, `t(key)`), the same text
-  the TUI shows. No stack traces, no full DSNs.
+- **Errors:** HTTP 4xx/5xx with `{"error": "<message>"}`. Messages are the
+  exact strings the TUI shows today (English; the TUI never used the CLI i18n
+  catalog), defined once in `workflow.py` and shared by both adapters. No
+  stack traces, no full DSNs.
 - **Long operations** (`compare`, `migration`) are request/response; the
   request waits until done and the frontend shows the busy state. Connection
   failures are bounded by the existing pool open timeout in
@@ -138,23 +169,21 @@ Rules:
 
 ### Sources and build
 
-- `web-src/` holds the JSX ported from `chrome.jsx`, `views-a.jsx`,
+- `src/web/frontend/` holds the JSX ported from `chrome.jsx`, `views-a.jsx`,
   `views-b.jsx`, `app.jsx`, keeping component names and DOM structure.
   `theme.css` is copied verbatim, including the button/toggle fixes from the
   design chat.
-- `web-src/package.json` pins `react@18.3.1`, `react-dom@18.3.1` and
+- `src/web/frontend/package.json` pins `react@18.3.1`, `react-dom@18.3.1` and
   `esbuild`. `npm run build` produces a single minified production bundle
-  `src/pgschemadiff/presentation/web/static/app.js`. Babel standalone and
+  `src/web/static/app.js`. Babel standalone and
   unpkg are not used.
 - `static/app.js` is committed. The wheel and Python CI need no Node. A CI
-  job rebuilds and runs `git diff --exit-code` on `static/` so a source
+  job rebuilds and runs `git diff --exit-code` on `src/web/static/` so a source
   change without a rebuild fails.
-- JetBrains Mono (OFL) is self-hosted as `woff2` in `static/fonts/` with its
+- JetBrains Mono (OFL) is self-hosted as `woff2` in `src/web/static/fonts/` with its
   license file. No Google Fonts request; the UI works with no internet
   access.
-- Package data: `static/**` is included in the wheel and sdist;
-  `scripts/check_dist.py` (tested by `tests/unit/test_check_dist.py`) gains
-  `index.html`, `app.js`, `theme.css` and the font as required files.
+- Package data: see Packaging in section 1.
 
 ### Data instead of `window.DATA`
 
@@ -178,7 +207,7 @@ library.
 |---|---|
 | `/` | redirect to `/overview` |
 | `/connection`, `/overview`, `/migration`, `/history`, `/settings` | that view |
-| `/diff/<schema>.<object>?mode=side\|inline\|tree` | Diff view on that object and mode |
+| `/diff/<delta_id>?mode=side\|inline\|tree` | Diff view on that delta (`d0001`…, the IDs the TUI and the bundle use) and mode |
 | `/apply` | Apply view |
 | `/apply/<run_id>` | Apply view on that run; SSE replays its log |
 
@@ -187,7 +216,10 @@ library.
   does not change the URL.
 - Server: every GET outside `/api` and `/static` returns `index.html` (cookie
   still required).
-- Deep link without data (e.g. `/diff/public.tenants` before any compare):
+- Keyed by delta ID, not object name: one object can carry several deltas
+  (e.g. two column changes on `public.users`), and the TUI diff view already
+  navigates by delta ID. The qualified object name is shown in the title.
+- Deep link without data (e.g. `/diff/d0003` before any compare):
   the page calls `GET /api/comparison`; if empty it shows an empty state
   "not compared yet — choose a profile and compare" with a link to
   `/connection`. Unknown object: "not found" plus the list of changed
@@ -207,7 +239,8 @@ library.
 
 ### Apply
 
-1. `POST /api/apply/bundle` loads a bundle (directory or the generated plan)
+1. `POST /api/apply/bundle` loads a bundle saved on disk (default: the one
+   just written from the Migration view)
    and returns units, statements, highest risk.
 2. **apply now** opens a confirmation modal matching the TUI
    `confirm_dialog`: target database, unit count, risk. If the bundle has
@@ -268,7 +301,7 @@ browser is a potential attacker.
   comparison fixtures.
 - API via `starlette.testclient` with fake dependencies:
   - each endpoint: one success case and one error case; errors carry the
-    i18n message and no traceback;
+    workflow message and no traceback;
   - `409` on concurrent operations of the same kind and on compare during
     apply;
   - SSE: event order, terminal event last, `Last-Event-ID` replay;
@@ -280,7 +313,7 @@ browser is a potential attacker.
   path and strips `token`; CSP and other headers present; a fixture profile
   password never appears in any JSON response produced across the suite.
 - `pgsd web` without the `[web]` extra: exit code 2 and the install hint.
-- Import-linter: the two new contracts are KEPT.
+- Import-linter: the three new contracts are KEPT.
 
 ### Integration (PG18 container, existing integration marker)
 
