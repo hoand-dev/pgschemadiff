@@ -40,24 +40,24 @@ design).
 
 ## 1. Architecture and components
 
-The web adapter is its own top-level package `web` in `src/web/`, next to
-`src/pgschemadiff/` (user decision). Shared, Textual-free presentation code
-stays in `pgschemadiff.presentation`.
+The web adapter is its own top-level package `web` in `src/web/`, a peer of
+the layer packages (`src/domain/`, `src/presentation/`, … — flat layout,
+ADR-0013). Shared, Textual-free presentation code stays in `presentation`.
 
 ```
-src/pgschemadiff/presentation/
+src/presentation/
   workflow.py      NEW — async orchestration extracted from tui/app.py;
                    used by TUI and web
   viewdata.py      NEW — pure display helpers extracted from tui/ (object
                    names, snapshot lookup, inline changes, tree rows, counts)
-  cli/commands/web.py   NEW — `pgsd web`; the only module in pgschemadiff
+  cli/commands/web.py   NEW — `pgsd web`; the only module outside `web`
                    that imports `web`
 src/web/                 top-level package `web` (shipped in the wheel)
-  __init__.py
+  __init__.py, py.typed
   launch.py      token, free port, uvicorn on 127.0.0.1, open browser
   server.py      Starlette app: routes, security middleware, static, SPA
                  fallback
-  api.py         JSON handlers; call pgschemadiff.presentation.workflow
+  api.py         JSON handlers; call presentation.workflow
   session.py     in-memory state: profile, comparison, plan, written bundle,
                  validated bundle, apply runs (single user, like TuiSession)
   runs.py        apply run registry: event buffer, SSE replay, cancel
@@ -78,29 +78,26 @@ src/web/                 top-level package `web` (shipped in the wheel)
   `pip install 'pgschemadiff[web]'`. `httpx` is added to `dev` for
   `starlette.testclient`; `dev` also pulls `starlette` and `uvicorn` so CI
   type-checks and tests `web`.
-- Packaging (hatch): wheel `packages = ["src/pgschemadiff", "src/web"]`,
-  sdist includes `src/web`; both exclude `src/web/frontend/`. So
-  `node_modules/` and JSX never ship; `static/` does.
-  `scripts/check_dist.py` requires `web/*.py` and `web/static/` files and
-  forbids `web/frontend/`.
-- Tooling: `known-first-party = ["pgschemadiff", "web"]` (ruff isort),
-  coverage `source` adds `src/web`, mypy already covers `src/`.
-- Import-linter: `root_packages = ["pgschemadiff", "web"]` and three
-  contracts:
-  1. `pgschemadiff` must not import `web`, except
-     `pgschemadiff.presentation.cli.commands.web -> web.launch`
-     (`ignore_imports`).
-  2. `web` must not import `textual`, `pgschemadiff.presentation.tui`,
-     `pgschemadiff.presentation.cli`, or `pgschemadiff.infrastructure`
-     directly (`allow_indirect_imports = true`, since `composition.py`
-     legitimately reaches infrastructure).
-  3. `pgschemadiff.presentation.tui` must not import `starlette`, `uvicorn`.
+- Packaging (hatch): `src/web` is added to the wheel `packages` and the
+  sdist `include` lists next to the five layers; both exclude
+  `src/web/frontend/`. So `node_modules/` and JSX never ship; `static/`
+  does. `scripts/check_dist.py` adds `web` to `PACKAGES`, requires the
+  `web/static/` files and forbids any `web/frontend/` entry.
+- Tooling: `web` joins ruff `known-first-party` and coverage `source`; mypy
+  already covers `src/`.
+- Import-linter: `web` joins `root_packages`, plus three contracts:
+  1. `domain`, `application`, `infrastructure`, `presentation`, `shared`
+     must not import `web`, except
+     `presentation.cli.commands.web -> web.launch` (`ignore_imports`).
+  2. `web` must not import `textual`, `presentation.tui`,
+     `presentation.cli`, or `infrastructure` directly
+     (`allow_indirect_imports = true`, since `composition.py` legitimately
+     reaches infrastructure).
+  3. `presentation.tui` must not import `starlette`, `uvicorn`.
   `workflow.py` and `viewdata.py` import neither Textual nor Starlette.
-- Name risk: the import name `web` is generic. Another installed
-  distribution that ships a top-level `web` module (e.g. web.py) would
-  collide in `site-packages`. Accepted for now; renaming the directory (e.g.
-  `src/pgsd_web/`) is a mechanical change if it ever bites, and must happen
-  before the first PyPI publish if a collision is found.
+- Name risk: like the layer names (ADR-0013), `web` is a generic top-level
+  name that could collide in `site-packages` (e.g. web.py ships `web`).
+  Covered by the same pre-publish check as ADR-0013.
 - State lives in the server process. Stopping the server drops it, as with
   the TUI. Migration history is always read from the target database.
 
@@ -124,7 +121,7 @@ The same applies to pure display data (grouping deltas by schema, add/mod/del
 counts, the sidebar tree): if `tui/` already computes it widget-free, it is
 moved to a shared module (as `report/model.py` does for the HTML report)
 instead of being rewritten in `web/serialize.py`. That module is
-`pgschemadiff/presentation/viewdata.py`.
+`presentation/viewdata.py`.
 
 ## 2. API
 
@@ -135,7 +132,8 @@ All routes under `/api`, JSON bodies and responses.
 | Connection | `GET /api/profiles` | `ProfileLoader`; never returns passwords |
 | | `POST /api/profiles/{name}/test` | `check_connectivity` on source and target concurrently |
 | | `POST /api/profiles/{name}/select` | select profile; clears comparison, migration and apply state |
-| Overview, Diff, sidebar | `POST /api/compare` | `compare_conninfo`; stores the result; returns the view model (stats, change table, schema tree, per-object diff for side/inline/tree) |
+| Overview, Diff, sidebar | `POST /api/compare` | `compare_conninfo` (profile target as current side, as the TUI does); stores the result; returns the comparison view model (stats, change table, schema tree) |
+| Diff | `GET /api/diff/{delta_id}` | one delta: side-by-side definitions, inline changes, tree rows, forward SQL when a plan exists; computed on request so large diffs stay cheap |
 | | `GET /api/comparison` | current result or `null` (used after reload / deep link) |
 | Migration | `POST /api/migration` `{max_risk}` | `generate_migration` + `render_bundle`; forward and rollback SQL, units, risk |
 | | `POST /api/migration/write` `{output_dir}` | `FilesystemMigrationWriter` |
