@@ -11,8 +11,9 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = PROJECT_ROOT / "src"
-PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared")
+PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared", "web")
 CATALOG_ROOT = SOURCE_ROOT / "infrastructure" / "postgres" / "catalog"
+WEB_STATIC_ROOT = SOURCE_ROOT / "web" / "static"
 SCRIPT = PROJECT_ROOT / "scripts" / "check_dist.py"
 SDIST_ROOT = "pgschemadiff-0.1.0"
 ENTRY_POINTS = (
@@ -38,6 +39,13 @@ def _package_files() -> dict[str, bytes]:
         {
             path.relative_to(SOURCE_ROOT).as_posix(): path.read_bytes()
             for path in (SOURCE_ROOT / "presentation" / "tui").rglob("*.tcss")
+        }
+    )
+    files.update(
+        {
+            path.relative_to(SOURCE_ROOT).as_posix(): path.read_bytes()
+            for path in WEB_STATIC_ROOT.rglob("*")
+            if path.is_file()
         }
     )
     for package in PACKAGES:
@@ -146,6 +154,25 @@ def test_checker_reports_missing_entry_points_file(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "entry_points.txt" in result.stdout + result.stderr
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("artifact", ["wheel", "sdist"])
+def test_checker_rejects_web_frontend_sources(artifact: str, tmp_path: Path) -> None:
+    if artifact == "wheel":
+        dist_dir = _make_dist(
+            tmp_path / "dist",
+            wheel_extras={"web/frontend/package.json": b"{}"},
+        )
+    else:
+        dist_dir = _make_dist(
+            tmp_path / "dist",
+            sdist_extras={"src/web/frontend/package.json": b"{}"},
+        )
+    result = _run_checker(dist_dir)
+
+    assert result.returncode != 0
+    assert "web/frontend/" in result.stdout + result.stderr
 
 
 @pytest.mark.unit

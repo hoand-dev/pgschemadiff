@@ -19,6 +19,7 @@ from presentation.cli.commands.generate import generate_cmd
 from presentation.cli.commands.inspect import inspect_cmd
 from presentation.cli.commands.report import report_cmd
 from presentation.cli.commands.tui import launch as launch_tui
+from presentation.cli.commands.web import launch as launch_web
 from shared.logging import configure_logging
 from shared.version import __version__
 
@@ -235,6 +236,24 @@ def apply(
 def tui_cmd() -> None:
     """Launch the interactive TUI."""
     launch_tui()
+
+
+@app.command("web")
+def web_cmd(
+    port: int = typer.Option(
+        0,
+        "--port",
+        min=0,
+        max=65535,
+        help="Port on 127.0.0.1 (0 = any free port).",
+    ),
+    no_open: bool = typer.Option(False, "--no-open", help="Do not open a browser."),
+    config: Path | None = typer.Option(  # noqa: B008 - Typer parses options at command registration
+        None, "--config", "-c", help="Path to profiles.yaml."
+    ),
+) -> None:
+    """Start the local web UI."""
+    launch_web(config_path=config, port=port, open_browser=not no_open)
 
 
 if __name__ == "__main__":  # pragma: no cover

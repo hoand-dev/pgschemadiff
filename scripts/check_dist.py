@@ -10,9 +10,10 @@ from pathlib import Path, PurePosixPath
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = PROJECT_ROOT / "src"
-PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared")
+PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared", "web")
 CATALOG_ROOT = SOURCE_ROOT / "infrastructure" / "postgres" / "catalog"
 TUI_ROOT = SOURCE_ROOT / "presentation" / "tui"
+WEB_STATIC = SOURCE_ROOT / "web" / "static"
 CONSOLE_SCRIPTS = ("pgsd", "pgschemadiff")
 
 
@@ -24,6 +25,9 @@ def _required_package_files() -> set[str]:
     }
     files.update(path.relative_to(SOURCE_ROOT).as_posix() for path in CATALOG_ROOT.rglob("*.sql"))
     files.update(path.relative_to(SOURCE_ROOT).as_posix() for path in TUI_ROOT.rglob("*.tcss"))
+    files.update(
+        path.relative_to(SOURCE_ROOT).as_posix() for path in WEB_STATIC.rglob("*") if path.is_file()
+    )
     files.update(f"{package}/py.typed" for package in PACKAGES)
     return files
 
@@ -39,6 +43,8 @@ def _check_forbidden_files(
             violations.append(f"{archive_name}: contains __pycache__ entry {member_name}")
         if member_name.endswith(".pyc"):
             violations.append(f"{archive_name}: contains .pyc entry {member_name}")
+        if "web/frontend/" in member_name:
+            violations.append(f"{archive_name}: contains web/frontend/ entry {member_name}")
 
 
 def _check_wheel(path: Path, required_files: set[str], violations: list[str]) -> None:

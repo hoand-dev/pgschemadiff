@@ -34,6 +34,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+web = [
+    "starlette>=0.41",
+    "uvicorn>=0.32",
+]
 dev = [
     "ruff>=0.6",
     "mypy>=1.11",
@@ -48,6 +52,9 @@ dev = [
     "pre-commit>=3.8",
     "textual-dev>=1.7",
     "types-pyyaml>=6.0",
+    "starlette>=0.41",
+    "uvicorn>=0.32",
+    "httpx>=0.27",
 ]
 
 [project.scripts]
@@ -65,7 +72,9 @@ packages = [
     "src/infrastructure",
     "src/presentation",
     "src/shared",
+    "src/web",
 ]
+exclude = ["src/web/frontend"]
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -74,10 +83,12 @@ include = [
     "src/infrastructure",
     "src/presentation",
     "src/shared",
+    "src/web",
     "README.md",
     "LICENSE",
     "pyproject.toml",
 ]
+exclude = ["src/web/frontend"]
 
 # ---------------------------------------------------------------------------
 # Ruff (lint + format)
@@ -143,7 +154,7 @@ ignore = [
 "src/presentation/tui/_mock.py" = ["E501", "RUF001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["application", "domain", "infrastructure", "presentation", "shared"]
+known-first-party = ["application", "domain", "infrastructure", "presentation", "shared", "web"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -262,6 +273,7 @@ source = [
     "src/infrastructure",
     "src/presentation",
     "src/shared",
+    "src/web",
 ]
 branch = true
 parallel = true
@@ -283,7 +295,7 @@ exclude_lines = [
 # import-linter — enforce Clean Architecture layer boundaries
 # ---------------------------------------------------------------------------
 [tool.importlinter]
-root_packages = ["application", "domain", "infrastructure", "presentation", "shared"]
+root_packages = ["application", "domain", "infrastructure", "presentation", "shared", "web"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -330,6 +342,26 @@ forbidden_modules = [
     "infrastructure",
     "presentation",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Layers do not import the web adapter"
+type = "forbidden"
+source_modules = ["application", "domain", "infrastructure", "presentation", "shared"]
+forbidden_modules = ["web"]
+ignore_imports = ["presentation.cli.commands.web -> web.launch"]
+
+[[tool.importlinter.contracts]]
+name = "Web adapter stays out of TUI, CLI and infrastructure"
+type = "forbidden"
+source_modules = ["web"]
+forbidden_modules = ["textual", "presentation.tui", "presentation.cli", "infrastructure"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "TUI does not import the web stack"
+type = "forbidden"
+source_modules = ["presentation.tui"]
+forbidden_modules = ["starlette", "uvicorn"]
 
 # ---------------------------------------------------------------------------
 # uv configuration
