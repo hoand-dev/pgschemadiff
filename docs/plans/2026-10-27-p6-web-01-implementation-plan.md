@@ -998,7 +998,7 @@ Use the existing integration fixtures (`tests/integration/conftest.py` — sessi
 
 Mark `@pytest.mark.integration`.
 
-- [ ] **Step 1:** write the test. **Step 2:** `uv run pytest tests/integration/test_web_flow.py --collect-only -q` locally (Docker not available locally — CI runs it). **Step 3: Gate + commit** `test(web): PG18 end-to-end web flow`.
+- [x] **Step 1:** write the test. **Step 2:** `uv run pytest tests/integration/test_web_flow.py --collect-only -q` locally (Docker not available locally — CI runs it). **Step 3: Gate + commit** `test(web): PG18 end-to-end web flow`.
 
 ---
 
