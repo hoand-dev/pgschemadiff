@@ -6,6 +6,10 @@ import { HelpModal } from './modals.jsx';
 import { ConnectionView } from './views/connection.jsx';
 import { OverviewView } from './views/overview.jsx';
 import { DiffView } from './views/diff.jsx';
+import { MigrationView } from './views/migration.jsx';
+import { ApplyView } from './views/apply.jsx';
+import { HistoryView } from './views/history.jsx';
+import { SettingsView } from './views/settings.jsx';
 
 const VIEW_TABS = [
   { id: 'connection', key: 'c', label: 'Connection', kb: 'gc' },
@@ -61,6 +65,11 @@ export function App() {
       appActions.loadDiff(route.id);
     }
   }, [appActions, route.id, route.view, state.comparison, state.diff]);
+
+  const applyFromView = useCallback(async (options) => {
+    const result = await appActions.startApply(options);
+    if (result?.run_id && !options.dry_run) navigate('apply', result.run_id);
+  }, [appActions]);
 
   useEffect(() => {
     const measure = () => {
@@ -299,6 +308,10 @@ export function App() {
                 onModeChange={(mode) => navigate('diff', route.id, mode)}
                 onNavigate={(view) => navigate(view)}
               />}
+              {route.view === 'migration' && <MigrationView migration={state.migration} busy={state.busy} onGenerate={appActions.generate} onWriteBundle={appActions.writeBundle} />}
+              {route.view === 'apply' && <ApplyView routeId={route.id} migration={state.migration} bundle={state.bundle} selected={state.selected} settings={state.settings} run={state.run} runEvents={state.runEvents} busy={state.busy} onLoadBundle={appActions.loadBundle} onStartApply={applyFromView} onCancelRun={appActions.cancelRun} onStreamRun={appActions.streamRun} />}
+              {route.view === 'history' && <HistoryView history={state.history} busy={state.busy} onLoad={appActions.loadHistory} />}
+              {route.view === 'settings' && <SettingsView settings={state.settings} selected={state.selected} configPath={state.configPath} theme={theme} onTheme={setTheme} />}
             </div>
           </div>
         </div>

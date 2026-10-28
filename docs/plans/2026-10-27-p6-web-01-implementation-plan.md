@@ -974,9 +974,9 @@ Source: `docs/ui-design/reference/views-b.jsx`.
 - Read-only rows: theme (with the existing toggle — the only editable item), diff mode default `side`, lock timeout default 5000 ms, statement timeout default 0 ms, profile config path, selected profile summary (`name: source.display → target.display`).
 - Keymap, fonts, AI/telemetry and `config.toml` preview panels removed (`editable_settings` false).
 
-- [ ] **Step 1:** port the four views; `npm run build`.
+- [x] **Step 1:** port the four views; `npm run build`.
 - [ ] **Step 2:** browser pane, real local PG: generate → save to a scratch dir → apply view → dry run (status + `dry-run-passed`) → apply now with confirm → live log streams to `done`; reload `/apply/<run_id>` mid-run shows the full log; cancel during a run ends with the cancelled message; history lists the run; settings shows the config path. Mocha and Latte.
-- [ ] **Step 3: Gate + commit** `feat(web): migration, apply, history and settings views`.
+- [x] **Step 3: Gate + commit** `feat(web): migration, apply, history and settings views`.
 
 ---
 

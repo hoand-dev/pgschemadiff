@@ -64,3 +64,29 @@ test('loadSettings records API error and clears its busy flag', async (t) => {
   assert.equal(state.error, 'settings unavailable');
   assert.equal(state.busy.settings, false);
 });
+
+test('startApply and route replay share one event stream per run', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = async () => new Response(JSON.stringify({ run_id: 'run-1' }), { status: 200 });
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+
+  await app.startApply({ dry_run: true });
+  app.streamRun('run-1');
+
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].url, '/api/apply/run-1/events');
+  streams[0].onmessage({ data: JSON.stringify({ type: 'done', status: 'dry-run-passed' }) });
+  assert.equal(state.run.finished, true);
+  assert.equal(state.runEvents[0].type, 'done');
+  assert.equal(typeof state.runEvents[0].receivedAt, 'number');
+});

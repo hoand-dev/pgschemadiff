@@ -27,6 +27,8 @@ export function reducer(state, action) {
 }
 
 export function actions(dispatch) {
+  let streamedRunId = null;
+  let closeRunStream = null;
   const set = (patch) => dispatch({ type: 'set', patch });
   const request = async (key, operation) => {
     dispatch({ type: 'busy', key, on: true });
@@ -45,6 +47,22 @@ export function actions(dispatch) {
     selected: data.profiles.find((profile) => profile.name === data.selected) || null,
     configPath: data.config_path,
   });
+  const attachRunStream = (runId, reset = false) => {
+    if (!runId || (streamedRunId === runId && !reset)) return;
+    const changedRun = streamedRunId !== runId;
+    closeRunStream?.();
+    streamedRunId = runId;
+    if (reset || changedRun) set({ runEvents: [] });
+    const run = { run_id: runId, finished: false };
+    set({ run });
+    closeRunStream = streamRun(runId, (payload) => {
+      dispatch({ type: 'event', payload: { ...payload, receivedAt: Date.now() } });
+      if (payload.type === 'done') {
+        set({ run: { ...run, finished: true, result: payload } });
+        closeRunStream?.();
+      }
+    });
+  };
 
   return {
     loadProfiles: () => request('profiles', async () => {
@@ -92,16 +110,10 @@ export function actions(dispatch) {
     }),
     startApply: (opts = {}) => request('apply', async () => {
       const data = await api.post('/apply', opts);
-      const run = { run_id: data.run_id, finished: false };
-      set({ run, runEvents: [] });
-      streamRun(data.run_id, (payload) => {
-        dispatch({ type: 'event', payload });
-        if (payload.type === 'done') {
-          set({ run: { ...run, finished: true, result: payload.result || null } });
-        }
-      });
+      attachRunStream(data.run_id, true);
       return data;
     }),
+    streamRun: (id) => attachRunStream(id),
     cancelRun: (id) => request('cancelRun', () =>
       api.post(`/apply/${encodeURIComponent(id)}/cancel`, {})),
     loadHistory: () => request('history', async () => {
