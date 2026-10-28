@@ -39,9 +39,21 @@
 - `npm test` in `src/presentation/web/frontend` (exit 0): `# tests 9`, `# pass 9`, `# fail 0`.
 - `npm run build` in `src/presentation/web/frontend` (exit 0): `> node build.mjs`.
 - From repository root, after that build, `git diff --exit-code -- src/presentation/web/static` (exit 0): no generated static changes; bundle is fresh.
-- `uv build -o C:\Users\hoandev\AppData\Local\Temp\opencode\p6-web-01-dist` (exit 0): wheel and sdist built.
+- `uv build -o C:\Users\hoandev\AppData\Local\Temp\opencode\p6-web-01-dist` (exit 0), actual output tail:
+  ```text
+  Building source distribution...
+  Building wheel from source distribution...
+  Successfully built C:\Users\hoandev\AppData\Local\Temp\opencode\p6-web-01-dist\pgschemadiff-0.1.0.tar.gz
+  Successfully built C:\Users\hoandev\AppData\Local\Temp\opencode\p6-web-01-dist\pgschemadiff-0.1.0-py3-none-any.whl
+  ```
 - `uv run python scripts/check_dist.py C:\Users\hoandev\AppData\Local\Temp\opencode\p6-web-01-dist` (exit 0): `Distribution check passed: 1 wheel(s), 1 sdist(s)`.
 
 ### Focused documentation checks
 
 Confirmed apply instructions, hidden row counts, root redirect, `--config PATH`, `--port 0`, corrected README text, and unchecked P6-WEB-01 status. `git diff --check` clean for Task 13 paths. Visual Step 2 remains pending.
+
+## Fix round 2 (base `0d52ee9`)
+
+- Replaced invalid `#10-screens` link with `#10-implementation-tasks-phase-4`, matching the actual `## 10. Implementation tasks (Phase 4)` heading.
+- Added the controller-provided `uv build` output tail verbatim above. Preserved the `scripts/check_dist.py` pass evidence.
+- No gates rerun; no visual verification performed or claimed.

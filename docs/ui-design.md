@@ -310,7 +310,7 @@ The optional `pgsd web` adapter presents the same seven data-backed views in a
 browser. `/` redirects to `/overview`. This is an adapter over the existing
 application use cases, not a second implementation of comparison or migration
 behavior. Panels without a real data source remain hidden (see the shared
-[§10 hidden-panel contract](#10-screens)): AI review/modal, dependency graph,
+[§10 hidden-panel contract](#10-implementation-tasks-phase-4)): AI review/modal, dependency graph,
 row counts, lock and duration estimates, replica-lag/free-space/backup probes,
 per-delta accept/skip, pause/continue, executable rollback, and editable
 settings (fonts, keymap, telemetry, and `config.toml` preview).
