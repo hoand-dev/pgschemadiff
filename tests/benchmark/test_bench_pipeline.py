@@ -1,58 +1,51 @@
-import asyncio
-from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 
-from application.diff.compare_schemas import (
-    SchemaComparisonResult,
-    compare_schemas_with_snapshots,
-)
-from application.diff.fingerprint import schema_fingerprint
-from application.migration.generate import generate_migration
-from application.migration.render import render_bundle
-from application.sql_emit.risk import RiskLevel
-from domain.database import Database
+from tests.benchmark.conftest import run_pipeline
 from tests.benchmark.workload import BenchWorkload, build_snapshots, count_objects
-
-
-class _SnapshotInspector:
-    def __init__(self, snapshot: Database) -> None:
-        self._snapshot = snapshot
-
-    async def inspect(self) -> Database:
-        return self._snapshot
-
-
-def _run_pipeline(source: Database, target: Database) -> SchemaComparisonResult:
-    comparison = asyncio.run(
-        compare_schemas_with_snapshots(
-            _SnapshotInspector(source),
-            _SnapshotInspector(target),
-        )
-    )
-    plan = generate_migration(
-        comparison.deltas,
-        max_risk=RiskLevel.DESTRUCTIVE,
-        source_fingerprint=schema_fingerprint(comparison.source),
-        target_fingerprint=schema_fingerprint(comparison.target),
-        clock=lambda: datetime(2026, 10, 26, tzinfo=UTC),
-        id_factory=lambda: "bench-pipeline",
-    )
-    render_bundle(plan)
-    return comparison
 
 
 @pytest.mark.benchmark
 def test_in_memory_pipeline_at_ten_thousand_objects(benchmark: Any) -> None:
     workload = BenchWorkload()
     source, target = build_snapshots(workload)
-    assert count_objects(source) >= 10_000
+    source_objects = count_objects(source) + len(source.extensions)
+    assert source_objects >= 10_000
 
-    comparison = _run_pipeline(source, target)
+    table_objects = 1 + workload.columns_per_table + 2 + 2
+    changed_objects = (
+        2 * workload.added_tables * table_objects
+        + workload.added_columns
+        + workload.widened_columns
+        + workload.changed_indexes
+        + workload.changed_views
+        + workload.changed_functions
+    )
+    assert 0.1 <= changed_objects / source_objects <= 0.2
+
+    result = run_pipeline(source, target)
     minimum_deltas, maximum_deltas = workload.delta_window
-    assert minimum_deltas <= len(comparison.deltas) <= maximum_deltas
+    assert minimum_deltas <= len(result.deltas) <= maximum_deltas
+    assert len(result.assessments) == len(result.deltas)
+    assert len(result.plan.delta_set) == len(result.deltas)
+    assert result.bundle.files
+    assert {type(delta).__name__ for delta in result.deltas} >= {
+        "CreateTable",
+        "DropTable",
+        "DropColumn",
+        "AlterColumnType",
+        "ReplaceIndex",
+    }
+    assert tuple(name for name, _seconds in result.phase_seconds) == (
+        "diff",
+        "order",
+        "assess",
+        "generate",
+        "render",
+        "total",
+    )
 
-    benchmark.pedantic(lambda: _run_pipeline(source, target), rounds=3, iterations=1)
+    benchmark.pedantic(lambda: run_pipeline(source, target), rounds=3, iterations=1)
     assert benchmark.stats is not None
     assert benchmark.stats["max"] < 10.0

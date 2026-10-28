@@ -160,8 +160,8 @@ def render_report(model: ReportModel) -> str:
     .risk-totals{display:flex;flex-wrap:wrap;gap:.6rem;list-style:none;padding:0}
     .risk-totals li{display:flex;gap:.45rem;align-items:center;background:var(--panel)}
     .risk-totals li{border:1px solid var(--line);border-radius:.5rem;padding:.4rem .65rem}
-    .badge{display:inline-block;border-radius:999px;padding:.08rem .5rem;font-size:.82rem}
-    .badge{font-weight:700;text-transform:capitalize;background:#e1e8ef;color:#17202a}
+    .badge{display:inline-block;border-radius:999px;padding:.06rem .45rem;font-size:.75rem}
+    .badge{font-weight:500;text-transform:capitalize;background:#e1e8ef;color:#17202a}
     .risk-warning{background:#fff0bd;color:#4b3800}
     .risk-dangerous{background:#f5d7b5;color:#542700}
     .risk-destructive,.risk-blocked{background:#f2c9ce;color:#5b1019}
