@@ -58,3 +58,10 @@
 - Impeccable `detect --json` ran once on `diff.jsx` and `theme.css`; exited 1 with two warnings outside the changed rules: existing `.progress` `transition: width` at `theme.css:594` and `.note` side-tab border at `theme.css:837`. Left both unrelated styles untouched.
 - Fresh `npm run build` passed; `node --test test/*.test.mjs` passed 7/7. `git diff --check` reported no whitespace errors (Git emitted existing LF-to-CRLF working-copy warnings).
 - Live PostgreSQL remains unverified due to the recorded Windows Psycopg `ProactorEventLoop` issue; checks used fixture API data. Seven unrelated SQL/catalog/test files remain unstaged and excluded from the refinement commit.
+
+## Review finding fix — null side-by-side values
+
+- Fixed the Important review finding: a `null` row value now renders as `label: absent` instead of a dangling `label:`.
+- Added a real React server-render regression test. TDD RED showed `comment:`; after the fix, `npm test` passed 8/8. Node emitted existing `MODULE_TYPELESS_PACKAGE_JSON` warnings for frontend ES modules.
+- `npm run build` passed and regenerated the static bundle. No new dependencies.
+- The prior review's Minor clickable-table-row semantics concern remains outside this fix. Live PostgreSQL and direct Latte/reference verification limitations above remain unchanged.

@@ -39,7 +39,7 @@ function SideBySideDiff({ diff, comparison }) {
   const renderRows = (side) => side
     ? side.rows.map(([depth, label, value], index) => (
       <div key={`${label}-${index}`} className="diff-line" style={{ paddingLeft: 8 + depth * 18 }}>
-        <span className="ct sql">{value === null ? `${label}:` : `${label}: ${value}`}</span>
+        <span className="ct sql">{value === null ? `${label}: absent` : `${label}: ${value}`}</span>
       </div>
     ))
     : <div className="diff-line"><span className="ct sql">absent</span></div>;
