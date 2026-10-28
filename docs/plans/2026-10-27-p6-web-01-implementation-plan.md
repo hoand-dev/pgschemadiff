@@ -508,11 +508,11 @@ CAPABILITIES: dict[str, bool] = {"ai_review": False, "dependency_graph": False, 
 
 The tree uses `viewdata.snapshot_objects`, `status_by_ref`, `object_key` (sort) and `object_name`, with the `_KIND_LABELS` order from `tui/screens/main.py` (move `_KIND_LABELS` into `viewdata.py` as `KIND_LABELS` in this task if it is still private there). `delta_ids` for an object = IDs from `assess_deltas` whose `delta.target` equals the ref. `forward_sql` reproduces `DiffView._migration_statements`. `diff_json` returns `None` for an unknown ID.
 
-- [ ] **Step 1: Tests.**
+- [x] **Step 1: Tests.**
   - `test_session.py`: `select_profile` clears comparison/migration/apply; `exclusive("compare")` twice → `Busy`; `exclusive("compare")` while `"apply"` active → `Busy`; leaving the context removes the kind even on exception.
   - `test_serialize.py`: snapshot each function on a fixture comparison (one create table, one column alter, one drop) and a fixture plan/bundle; assert `"secret"` (fixture password) appears in no serialized output (`json.dumps` of every result); `diff_json(..., "nope") is None`.
-- [ ] **Step 2–4:** run (fail) → implement → run (pass; create snapshots with `--snapshot-update` and review them).
-- [ ] **Step 5: Gate + commit** `feat(web): session state and JSON view models`.
+- [x] **Step 2–4:** run (fail) → implement → run (pass; create snapshots with `--snapshot-update` and review them).
+- [x] **Step 5: Gate + commit** `feat(web): session state and JSON view models`.
 
 ---
 

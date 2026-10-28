@@ -1,0 +1,1731 @@
+# serializer version: 1
+# name: test_serializers_match_snapshot_and_never_expose_password
+  dict({
+    'bundle': dict({
+      'delta_count': 1,
+      'format_version': 2,
+      'has_blocked': False,
+      'has_destructive': False,
+      'id': 'migration-1',
+      'overall_max_risk': 'safe',
+      'path': 'out\\fixture',
+      'slug': 'fixture',
+      'units': list([
+        dict({
+          'delta_ids': list([
+            'd0001',
+          ]),
+          'index': 0,
+          'max_risk': 'safe',
+          'statements': list([
+            dict({
+              'delta_id': 'd0001',
+              'end_line': 8,
+              'sql': 'CREATE TABLE "public"."audit_log" ("id" integer NOT NULL)',
+              'start_line': 8,
+            }),
+          ]),
+          'transactional': True,
+        }),
+      ]),
+    }),
+    'comparison': dict({
+      'changes': list([
+        dict({
+          'delta_id': 'd0001',
+          'kind': 'create_table',
+          'object': 'audit_log',
+          'op': 'create',
+          'qualified_name': '"public"."audit_log"',
+          'reason': 'Creates an empty table.',
+          'risk': 'safe',
+          'schema': 'public',
+        }),
+        dict({
+          'delta_id': 'd0002',
+          'kind': 'drop_table',
+          'object': 'obsolete',
+          'op': 'drop',
+          'qualified_name': '"public"."obsolete"',
+          'reason': 'Removes a table and its data.',
+          'risk': 'destructive',
+          'schema': 'public',
+        }),
+        dict({
+          'delta_id': 'd0003',
+          'kind': 'alter_column_type',
+          'object': 'users.id',
+          'op': 'alter',
+          'qualified_name': '"public"."users".id',
+          'reason': 'Type conversion may rewrite the table and hold a long lock.',
+          'risk': 'dangerous',
+          'schema': 'public',
+        }),
+      ]),
+      'counts': dict({
+        'added': 1,
+        'blocked': 0,
+        'dropped': 1,
+        'modified': 1,
+      }),
+      'extensions': list([
+      ]),
+      'profile': 'fixture',
+      'source_name': 'source_db',
+      'target_name': 'target_db',
+      'tree': list([
+        dict({
+          'groups': list([
+            dict({
+              'kind': 'table',
+              'label': 'tables',
+              'objects': list([
+                dict({
+                  'delta_ids': list([
+                    'd0001',
+                  ]),
+                  'kind': 'table',
+                  'name': 'audit_log',
+                  'status': 'add',
+                }),
+                dict({
+                  'delta_ids': list([
+                    'd0002',
+                  ]),
+                  'kind': 'table',
+                  'name': 'obsolete',
+                  'status': 'del',
+                }),
+                dict({
+                  'delta_ids': list([
+                  ]),
+                  'kind': 'table',
+                  'name': 'users',
+                  'status': None,
+                }),
+              ]),
+            }),
+            dict({
+              'kind': 'column',
+              'label': 'columns',
+              'objects': list([
+                dict({
+                  'delta_ids': list([
+                  ]),
+                  'kind': 'column',
+                  'name': 'audit_log.id',
+                  'status': None,
+                }),
+                dict({
+                  'delta_ids': list([
+                  ]),
+                  'kind': 'column',
+                  'name': 'obsolete.id',
+                  'status': None,
+                }),
+                dict({
+                  'delta_ids': list([
+                    'd0003',
+                  ]),
+                  'kind': 'column',
+                  'name': 'users.id',
+                  'status': 'mod',
+                }),
+              ]),
+            }),
+          ]),
+          'name': 'public',
+          'status': None,
+        }),
+      ]),
+    }),
+    'connection': dict({
+      'database': 'app',
+      'display': 'postgres://reader@source.example:5432/app',
+      'host': 'source.example',
+      'port': 5432,
+      'user': 'reader',
+    }),
+    'diffs': list([
+      dict({
+        'all_ids': list([
+          'd0001',
+          'd0002',
+          'd0003',
+        ]),
+        'delta_id': 'd0001',
+        'forward_sql': list([
+          'CREATE TABLE "public"."audit_log" ("id" integer NOT NULL)',
+        ]),
+        'inline': list([
+          "+ table: {ref={kind=table, qname={namespace='public', name='audit_log'}, parent=None, arg_signature=None}, columns=[{name='id', position=1, data_type='integer', nullable=False, default_expr=None, collation=None, identity=None, generated_expression=None, generated_kind=None, sequence_prerequisites=[]}], constraints=[], triggers=[], policies=[], row_security=False, force_row_security=False, type_prerequisites=[], owner=None, tablespace=None, unlogged=False, partition_info=None, partition_of=None, comment=None}",
+        ]),
+        'kind': 'create_table',
+        'neighbours': dict({
+          'next': 'd0002',
+          'previous': None,
+        }),
+        'op': 'create',
+        'qualified_name': '"public"."audit_log"',
+        'reason': 'Creates an empty table.',
+        'risk': 'safe',
+        'side': dict({
+          'source': None,
+          'target': dict({
+            'model': 'Table',
+            'rows': list([
+              list([
+                0,
+                'ref',
+                None,
+              ]),
+              list([
+                1,
+                'kind',
+                'table',
+              ]),
+              list([
+                1,
+                'qname',
+                None,
+              ]),
+              list([
+                2,
+                'namespace',
+                "'public'",
+              ]),
+              list([
+                2,
+                'name',
+                "'audit_log'",
+              ]),
+              list([
+                1,
+                'parent',
+                'None',
+              ]),
+              list([
+                1,
+                'arg_signature',
+                'None',
+              ]),
+              list([
+                0,
+                'columns',
+                None,
+              ]),
+              list([
+                1,
+                '[0]',
+                None,
+              ]),
+              list([
+                2,
+                'name',
+                "'id'",
+              ]),
+              list([
+                2,
+                'position',
+                '1',
+              ]),
+              list([
+                2,
+                'data_type',
+                "'integer'",
+              ]),
+              list([
+                2,
+                'nullable',
+                'False',
+              ]),
+              list([
+                2,
+                'default_expr',
+                'None',
+              ]),
+              list([
+                2,
+                'collation',
+                'None',
+              ]),
+              list([
+                2,
+                'identity',
+                'None',
+              ]),
+              list([
+                2,
+                'generated_expression',
+                'None',
+              ]),
+              list([
+                2,
+                'generated_kind',
+                'None',
+              ]),
+              list([
+                2,
+                'sequence_prerequisites',
+                '[]',
+              ]),
+              list([
+                0,
+                'constraints',
+                '[]',
+              ]),
+              list([
+                0,
+                'triggers',
+                '[]',
+              ]),
+              list([
+                0,
+                'policies',
+                '[]',
+              ]),
+              list([
+                0,
+                'row_security',
+                'False',
+              ]),
+              list([
+                0,
+                'force_row_security',
+                'False',
+              ]),
+              list([
+                0,
+                'type_prerequisites',
+                '[]',
+              ]),
+              list([
+                0,
+                'owner',
+                'None',
+              ]),
+              list([
+                0,
+                'tablespace',
+                'None',
+              ]),
+              list([
+                0,
+                'unlogged',
+                'False',
+              ]),
+              list([
+                0,
+                'partition_info',
+                'None',
+              ]),
+              list([
+                0,
+                'partition_of',
+                'None',
+              ]),
+              list([
+                0,
+                'comment',
+                'None',
+              ]),
+            ]),
+          }),
+        }),
+        'tree': list([
+          list([
+            0,
+            'delta',
+            None,
+          ]),
+          list([
+            1,
+            'op',
+            'create',
+          ]),
+          list([
+            1,
+            'target',
+            None,
+          ]),
+          list([
+            2,
+            'kind',
+            'table',
+          ]),
+          list([
+            2,
+            'qname',
+            None,
+          ]),
+          list([
+            3,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            3,
+            'name',
+            "'audit_log'",
+          ]),
+          list([
+            2,
+            'parent',
+            'None',
+          ]),
+          list([
+            2,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            1,
+            'kind',
+            "'create_table'",
+          ]),
+          list([
+            1,
+            'table',
+            None,
+          ]),
+          list([
+            2,
+            'ref',
+            None,
+          ]),
+          list([
+            3,
+            'kind',
+            'table',
+          ]),
+          list([
+            3,
+            'qname',
+            None,
+          ]),
+          list([
+            4,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            4,
+            'name',
+            "'audit_log'",
+          ]),
+          list([
+            3,
+            'parent',
+            'None',
+          ]),
+          list([
+            3,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            2,
+            'columns',
+            None,
+          ]),
+          list([
+            3,
+            '[0]',
+            None,
+          ]),
+          list([
+            4,
+            'name',
+            "'id'",
+          ]),
+          list([
+            4,
+            'position',
+            '1',
+          ]),
+          list([
+            4,
+            'data_type',
+            "'integer'",
+          ]),
+          list([
+            4,
+            'nullable',
+            'False',
+          ]),
+          list([
+            4,
+            'default_expr',
+            'None',
+          ]),
+          list([
+            4,
+            'collation',
+            'None',
+          ]),
+          list([
+            4,
+            'identity',
+            'None',
+          ]),
+          list([
+            4,
+            'generated_expression',
+            'None',
+          ]),
+          list([
+            4,
+            'generated_kind',
+            'None',
+          ]),
+          list([
+            4,
+            'sequence_prerequisites',
+            '[]',
+          ]),
+          list([
+            2,
+            'constraints',
+            '[]',
+          ]),
+          list([
+            2,
+            'triggers',
+            '[]',
+          ]),
+          list([
+            2,
+            'policies',
+            '[]',
+          ]),
+          list([
+            2,
+            'row_security',
+            'False',
+          ]),
+          list([
+            2,
+            'force_row_security',
+            'False',
+          ]),
+          list([
+            2,
+            'type_prerequisites',
+            '[]',
+          ]),
+          list([
+            2,
+            'owner',
+            'None',
+          ]),
+          list([
+            2,
+            'tablespace',
+            'None',
+          ]),
+          list([
+            2,
+            'unlogged',
+            'False',
+          ]),
+          list([
+            2,
+            'partition_info',
+            'None',
+          ]),
+          list([
+            2,
+            'partition_of',
+            'None',
+          ]),
+          list([
+            2,
+            'comment',
+            'None',
+          ]),
+          list([
+            0,
+            'after definition',
+            None,
+          ]),
+          list([
+            1,
+            'ref',
+            None,
+          ]),
+          list([
+            2,
+            'kind',
+            'table',
+          ]),
+          list([
+            2,
+            'qname',
+            None,
+          ]),
+          list([
+            3,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            3,
+            'name',
+            "'audit_log'",
+          ]),
+          list([
+            2,
+            'parent',
+            'None',
+          ]),
+          list([
+            2,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            1,
+            'columns',
+            None,
+          ]),
+          list([
+            2,
+            '[0]',
+            None,
+          ]),
+          list([
+            3,
+            'name',
+            "'id'",
+          ]),
+          list([
+            3,
+            'position',
+            '1',
+          ]),
+          list([
+            3,
+            'data_type',
+            "'integer'",
+          ]),
+          list([
+            3,
+            'nullable',
+            'False',
+          ]),
+          list([
+            3,
+            'default_expr',
+            'None',
+          ]),
+          list([
+            3,
+            'collation',
+            'None',
+          ]),
+          list([
+            3,
+            'identity',
+            'None',
+          ]),
+          list([
+            3,
+            'generated_expression',
+            'None',
+          ]),
+          list([
+            3,
+            'generated_kind',
+            'None',
+          ]),
+          list([
+            3,
+            'sequence_prerequisites',
+            '[]',
+          ]),
+          list([
+            1,
+            'constraints',
+            '[]',
+          ]),
+          list([
+            1,
+            'triggers',
+            '[]',
+          ]),
+          list([
+            1,
+            'policies',
+            '[]',
+          ]),
+          list([
+            1,
+            'row_security',
+            'False',
+          ]),
+          list([
+            1,
+            'force_row_security',
+            'False',
+          ]),
+          list([
+            1,
+            'type_prerequisites',
+            '[]',
+          ]),
+          list([
+            1,
+            'owner',
+            'None',
+          ]),
+          list([
+            1,
+            'tablespace',
+            'None',
+          ]),
+          list([
+            1,
+            'unlogged',
+            'False',
+          ]),
+          list([
+            1,
+            'partition_info',
+            'None',
+          ]),
+          list([
+            1,
+            'partition_of',
+            'None',
+          ]),
+          list([
+            1,
+            'comment',
+            'None',
+          ]),
+        ]),
+      }),
+      dict({
+        'all_ids': list([
+          'd0001',
+          'd0002',
+          'd0003',
+        ]),
+        'delta_id': 'd0002',
+        'forward_sql': list([
+        ]),
+        'inline': list([
+          "- table: {ref={kind=table, qname={namespace='public', name='obsolete'}, parent=None, arg_signature=None}, columns=[{name='id', position=1, data_type='integer', nullable=False, default_expr=None, collation=None, identity=None, generated_expression=None, generated_kind=None, sequence_prerequisites=[]}], constraints=[], triggers=[], policies=[], row_security=False, force_row_security=False, type_prerequisites=[], owner=None, tablespace=None, unlogged=False, partition_info=None, partition_of=None, comment=None}",
+        ]),
+        'kind': 'drop_table',
+        'neighbours': dict({
+          'next': 'd0003',
+          'previous': 'd0001',
+        }),
+        'op': 'drop',
+        'qualified_name': '"public"."obsolete"',
+        'reason': 'Removes a table and its data.',
+        'risk': 'destructive',
+        'side': dict({
+          'source': dict({
+            'model': 'Table',
+            'rows': list([
+              list([
+                0,
+                'ref',
+                None,
+              ]),
+              list([
+                1,
+                'kind',
+                'table',
+              ]),
+              list([
+                1,
+                'qname',
+                None,
+              ]),
+              list([
+                2,
+                'namespace',
+                "'public'",
+              ]),
+              list([
+                2,
+                'name',
+                "'obsolete'",
+              ]),
+              list([
+                1,
+                'parent',
+                'None',
+              ]),
+              list([
+                1,
+                'arg_signature',
+                'None',
+              ]),
+              list([
+                0,
+                'columns',
+                None,
+              ]),
+              list([
+                1,
+                '[0]',
+                None,
+              ]),
+              list([
+                2,
+                'name',
+                "'id'",
+              ]),
+              list([
+                2,
+                'position',
+                '1',
+              ]),
+              list([
+                2,
+                'data_type',
+                "'integer'",
+              ]),
+              list([
+                2,
+                'nullable',
+                'False',
+              ]),
+              list([
+                2,
+                'default_expr',
+                'None',
+              ]),
+              list([
+                2,
+                'collation',
+                'None',
+              ]),
+              list([
+                2,
+                'identity',
+                'None',
+              ]),
+              list([
+                2,
+                'generated_expression',
+                'None',
+              ]),
+              list([
+                2,
+                'generated_kind',
+                'None',
+              ]),
+              list([
+                2,
+                'sequence_prerequisites',
+                '[]',
+              ]),
+              list([
+                0,
+                'constraints',
+                '[]',
+              ]),
+              list([
+                0,
+                'triggers',
+                '[]',
+              ]),
+              list([
+                0,
+                'policies',
+                '[]',
+              ]),
+              list([
+                0,
+                'row_security',
+                'False',
+              ]),
+              list([
+                0,
+                'force_row_security',
+                'False',
+              ]),
+              list([
+                0,
+                'type_prerequisites',
+                '[]',
+              ]),
+              list([
+                0,
+                'owner',
+                'None',
+              ]),
+              list([
+                0,
+                'tablespace',
+                'None',
+              ]),
+              list([
+                0,
+                'unlogged',
+                'False',
+              ]),
+              list([
+                0,
+                'partition_info',
+                'None',
+              ]),
+              list([
+                0,
+                'partition_of',
+                'None',
+              ]),
+              list([
+                0,
+                'comment',
+                'None',
+              ]),
+            ]),
+          }),
+          'target': None,
+        }),
+        'tree': list([
+          list([
+            0,
+            'delta',
+            None,
+          ]),
+          list([
+            1,
+            'op',
+            'drop',
+          ]),
+          list([
+            1,
+            'target',
+            None,
+          ]),
+          list([
+            2,
+            'kind',
+            'table',
+          ]),
+          list([
+            2,
+            'qname',
+            None,
+          ]),
+          list([
+            3,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            3,
+            'name',
+            "'obsolete'",
+          ]),
+          list([
+            2,
+            'parent',
+            'None',
+          ]),
+          list([
+            2,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            1,
+            'kind',
+            "'drop_table'",
+          ]),
+          list([
+            1,
+            'table',
+            None,
+          ]),
+          list([
+            2,
+            'ref',
+            None,
+          ]),
+          list([
+            3,
+            'kind',
+            'table',
+          ]),
+          list([
+            3,
+            'qname',
+            None,
+          ]),
+          list([
+            4,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            4,
+            'name',
+            "'obsolete'",
+          ]),
+          list([
+            3,
+            'parent',
+            'None',
+          ]),
+          list([
+            3,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            2,
+            'columns',
+            None,
+          ]),
+          list([
+            3,
+            '[0]',
+            None,
+          ]),
+          list([
+            4,
+            'name',
+            "'id'",
+          ]),
+          list([
+            4,
+            'position',
+            '1',
+          ]),
+          list([
+            4,
+            'data_type',
+            "'integer'",
+          ]),
+          list([
+            4,
+            'nullable',
+            'False',
+          ]),
+          list([
+            4,
+            'default_expr',
+            'None',
+          ]),
+          list([
+            4,
+            'collation',
+            'None',
+          ]),
+          list([
+            4,
+            'identity',
+            'None',
+          ]),
+          list([
+            4,
+            'generated_expression',
+            'None',
+          ]),
+          list([
+            4,
+            'generated_kind',
+            'None',
+          ]),
+          list([
+            4,
+            'sequence_prerequisites',
+            '[]',
+          ]),
+          list([
+            2,
+            'constraints',
+            '[]',
+          ]),
+          list([
+            2,
+            'triggers',
+            '[]',
+          ]),
+          list([
+            2,
+            'policies',
+            '[]',
+          ]),
+          list([
+            2,
+            'row_security',
+            'False',
+          ]),
+          list([
+            2,
+            'force_row_security',
+            'False',
+          ]),
+          list([
+            2,
+            'type_prerequisites',
+            '[]',
+          ]),
+          list([
+            2,
+            'owner',
+            'None',
+          ]),
+          list([
+            2,
+            'tablespace',
+            'None',
+          ]),
+          list([
+            2,
+            'unlogged',
+            'False',
+          ]),
+          list([
+            2,
+            'partition_info',
+            'None',
+          ]),
+          list([
+            2,
+            'partition_of',
+            'None',
+          ]),
+          list([
+            2,
+            'comment',
+            'None',
+          ]),
+          list([
+            0,
+            'before definition',
+            None,
+          ]),
+          list([
+            1,
+            'ref',
+            None,
+          ]),
+          list([
+            2,
+            'kind',
+            'table',
+          ]),
+          list([
+            2,
+            'qname',
+            None,
+          ]),
+          list([
+            3,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            3,
+            'name',
+            "'obsolete'",
+          ]),
+          list([
+            2,
+            'parent',
+            'None',
+          ]),
+          list([
+            2,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            1,
+            'columns',
+            None,
+          ]),
+          list([
+            2,
+            '[0]',
+            None,
+          ]),
+          list([
+            3,
+            'name',
+            "'id'",
+          ]),
+          list([
+            3,
+            'position',
+            '1',
+          ]),
+          list([
+            3,
+            'data_type',
+            "'integer'",
+          ]),
+          list([
+            3,
+            'nullable',
+            'False',
+          ]),
+          list([
+            3,
+            'default_expr',
+            'None',
+          ]),
+          list([
+            3,
+            'collation',
+            'None',
+          ]),
+          list([
+            3,
+            'identity',
+            'None',
+          ]),
+          list([
+            3,
+            'generated_expression',
+            'None',
+          ]),
+          list([
+            3,
+            'generated_kind',
+            'None',
+          ]),
+          list([
+            3,
+            'sequence_prerequisites',
+            '[]',
+          ]),
+          list([
+            1,
+            'constraints',
+            '[]',
+          ]),
+          list([
+            1,
+            'triggers',
+            '[]',
+          ]),
+          list([
+            1,
+            'policies',
+            '[]',
+          ]),
+          list([
+            1,
+            'row_security',
+            'False',
+          ]),
+          list([
+            1,
+            'force_row_security',
+            'False',
+          ]),
+          list([
+            1,
+            'type_prerequisites',
+            '[]',
+          ]),
+          list([
+            1,
+            'owner',
+            'None',
+          ]),
+          list([
+            1,
+            'tablespace',
+            'None',
+          ]),
+          list([
+            1,
+            'unlogged',
+            'False',
+          ]),
+          list([
+            1,
+            'partition_info',
+            'None',
+          ]),
+          list([
+            1,
+            'partition_of',
+            'None',
+          ]),
+          list([
+            1,
+            'comment',
+            'None',
+          ]),
+        ]),
+      }),
+      dict({
+        'all_ids': list([
+          'd0001',
+          'd0002',
+          'd0003',
+        ]),
+        'delta_id': 'd0003',
+        'forward_sql': list([
+        ]),
+        'inline': list([
+          "data_type: 'integer' → 'bigint'",
+        ]),
+        'kind': 'alter_column_type',
+        'neighbours': dict({
+          'next': None,
+          'previous': 'd0002',
+        }),
+        'op': 'alter',
+        'qualified_name': '"public"."users".id',
+        'reason': 'Type conversion may rewrite the table and hold a long lock.',
+        'risk': 'dangerous',
+        'side': dict({
+          'source': dict({
+            'model': 'Column',
+            'rows': list([
+              list([
+                0,
+                'name',
+                "'id'",
+              ]),
+              list([
+                0,
+                'position',
+                '1',
+              ]),
+              list([
+                0,
+                'data_type',
+                "'integer'",
+              ]),
+              list([
+                0,
+                'nullable',
+                'False',
+              ]),
+              list([
+                0,
+                'default_expr',
+                'None',
+              ]),
+              list([
+                0,
+                'collation',
+                'None',
+              ]),
+              list([
+                0,
+                'identity',
+                'None',
+              ]),
+              list([
+                0,
+                'generated_expression',
+                'None',
+              ]),
+              list([
+                0,
+                'generated_kind',
+                'None',
+              ]),
+              list([
+                0,
+                'sequence_prerequisites',
+                '[]',
+              ]),
+            ]),
+          }),
+          'target': dict({
+            'model': 'Column',
+            'rows': list([
+              list([
+                0,
+                'name',
+                "'id'",
+              ]),
+              list([
+                0,
+                'position',
+                '1',
+              ]),
+              list([
+                0,
+                'data_type',
+                "'bigint'",
+              ]),
+              list([
+                0,
+                'nullable',
+                'False',
+              ]),
+              list([
+                0,
+                'default_expr',
+                'None',
+              ]),
+              list([
+                0,
+                'collation',
+                'None',
+              ]),
+              list([
+                0,
+                'identity',
+                'None',
+              ]),
+              list([
+                0,
+                'generated_expression',
+                'None',
+              ]),
+              list([
+                0,
+                'generated_kind',
+                'None',
+              ]),
+              list([
+                0,
+                'sequence_prerequisites',
+                '[]',
+              ]),
+            ]),
+          }),
+        }),
+        'tree': list([
+          list([
+            0,
+            'delta',
+            None,
+          ]),
+          list([
+            1,
+            'op',
+            'alter',
+          ]),
+          list([
+            1,
+            'target',
+            None,
+          ]),
+          list([
+            2,
+            'kind',
+            'column',
+          ]),
+          list([
+            2,
+            'qname',
+            None,
+          ]),
+          list([
+            3,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            3,
+            'name',
+            "'id'",
+          ]),
+          list([
+            2,
+            'parent',
+            None,
+          ]),
+          list([
+            3,
+            'kind',
+            'table',
+          ]),
+          list([
+            3,
+            'qname',
+            None,
+          ]),
+          list([
+            4,
+            'namespace',
+            "'public'",
+          ]),
+          list([
+            4,
+            'name',
+            "'users'",
+          ]),
+          list([
+            3,
+            'parent',
+            'None',
+          ]),
+          list([
+            3,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            2,
+            'arg_signature',
+            'None',
+          ]),
+          list([
+            1,
+            'kind',
+            "'alter_column_type'",
+          ]),
+          list([
+            1,
+            'new_data_type',
+            "'bigint'",
+          ]),
+          list([
+            1,
+            'using_expression',
+            'None',
+          ]),
+          list([
+            1,
+            'new_collation',
+            'None',
+          ]),
+          list([
+            0,
+            'before definition',
+            None,
+          ]),
+          list([
+            1,
+            'name',
+            "'id'",
+          ]),
+          list([
+            1,
+            'position',
+            '1',
+          ]),
+          list([
+            1,
+            'data_type',
+            "'integer'",
+          ]),
+          list([
+            1,
+            'nullable',
+            'False',
+          ]),
+          list([
+            1,
+            'default_expr',
+            'None',
+          ]),
+          list([
+            1,
+            'collation',
+            'None',
+          ]),
+          list([
+            1,
+            'identity',
+            'None',
+          ]),
+          list([
+            1,
+            'generated_expression',
+            'None',
+          ]),
+          list([
+            1,
+            'generated_kind',
+            'None',
+          ]),
+          list([
+            1,
+            'sequence_prerequisites',
+            '[]',
+          ]),
+          list([
+            0,
+            'after definition',
+            None,
+          ]),
+          list([
+            1,
+            'name',
+            "'id'",
+          ]),
+          list([
+            1,
+            'position',
+            '1',
+          ]),
+          list([
+            1,
+            'data_type',
+            "'bigint'",
+          ]),
+          list([
+            1,
+            'nullable',
+            'False',
+          ]),
+          list([
+            1,
+            'default_expr',
+            'None',
+          ]),
+          list([
+            1,
+            'collation',
+            'None',
+          ]),
+          list([
+            1,
+            'identity',
+            'None',
+          ]),
+          list([
+            1,
+            'generated_expression',
+            'None',
+          ]),
+          list([
+            1,
+            'generated_kind',
+            'None',
+          ]),
+          list([
+            1,
+            'sequence_prerequisites',
+            '[]',
+          ]),
+        ]),
+      }),
+    ]),
+    'event': dict({
+      'delta_ids': list([
+        'd0001',
+      ]),
+      'elapsed': 0.25,
+      'line_range': list([
+        8,
+        8,
+      ]),
+      'statement_count': 1,
+      'type': 'UnitStarted',
+      'unit_count': 1,
+      'unit_index': 0,
+    }),
+    'history': list([
+      dict({
+        'bundle_id': 'bundle-1',
+        'finished_at': '2026-01-02T00:00:00+00:00',
+        'started_at': '2026-01-02T00:00:00+00:00',
+        'status': 'applied',
+        'units': list([
+          dict({
+            'error_class': None,
+            'failed_statement_index': None,
+            'finished_at': '2026-01-02T00:00:00+00:00',
+            'index': 0,
+            'sqlstate': None,
+            'started_at': '2026-01-02T00:00:00+00:00',
+            'status': 'applied',
+            'transactional': True,
+          }),
+        ]),
+        'up_sql_sha256': '0889ae6f8642f917b3cad89c4600628fdbcce22bbebe7e1d73a9b8b8a5069454',
+      }),
+    ]),
+    'migration': dict({
+      'bytes': 279,
+      'down_sql': '''
+        -- pgschemadiff rollback unavailable: migration-1
+        -- MVP-A emits no inverse SQL; following entries are annotations only.
+        -- d0001 IRREVERSIBLE: MVP-A does not derive inverse SQL from DeltaSet; complete prior state may be missing.
+  
+      ''',
+      'line_count': 10,
+      'overall_max_risk': 'safe',
+      'plan_id': 'migration-1',
+      'sha256': 'sha256:0889ae6f8642f917b3cad89c4600628fdbcce22bbebe7e1d73a9b8b8a5069454',
+      'slug': 'fixture',
+      'units': list([
+        dict({
+          'delta_ids': list([
+            'd0001',
+          ]),
+          'index': 0,
+          'max_risk': 'safe',
+          'statement_count': 1,
+          'transactional': True,
+        }),
+      ]),
+      'up_sql': '''
+        -- pgschemadiff migration: migration-1
+        -- created_at: 2026-01-02T00:00:00Z
+        -- max_risk: safe
+        SET standard_conforming_strings = on;
+        -- pgschemadiff unit: 0 transactional=true max_risk=safe
+        BEGIN;
+        -- delta: d0001
+        CREATE TABLE "public"."audit_log" ("id" integer NOT NULL)
+        ;
+        COMMIT;
+  
+      ''',
+      'written_path': 'out\\fixture',
+    }),
+    'profiles': dict({
+      'config_path': 'profiles.yaml',
+      'profiles': list([
+        dict({
+          'ignore_patterns': list([
+            'scratch_*',
+          ]),
+          'mode': 'schema-only',
+          'name': 'fixture',
+          'schemas': list([
+            'public',
+          ]),
+          'source': dict({
+            'database': 'app',
+            'display': 'postgres://reader@source.example:5432/app',
+            'host': 'source.example',
+            'port': 5432,
+            'user': 'reader',
+          }),
+          'target': dict({
+            'database': 'app',
+            'display': 'postgres://writer@target.example:5432/app',
+            'host': 'target.example',
+            'port': 5432,
+            'user': 'writer',
+          }),
+        }),
+      ]),
+      'selected': 'fixture',
+    }),
+    'result': dict({
+      'applied_unit_count': 0,
+      'bundle_id': 'bundle-1',
+      'delta_id': 'd0001',
+      'elapsed': 0.5,
+      'error_class': 'RuntimeError',
+      'failed_statement_index': 0,
+      'failed_unit_index': 0,
+      'line_range': list([
+        8,
+        8,
+      ]),
+      'manual_inspection_required': True,
+      'resumed': False,
+      'sqlstate': None,
+      'status': 'failed',
+      'unit_count': 1,
+    }),
+    'unknown_diff': None,
+  })
+# ---
