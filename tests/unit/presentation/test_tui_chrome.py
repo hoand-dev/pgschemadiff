@@ -14,7 +14,6 @@ from textual.geometry import Region
 from textual.widgets import ContentSwitcher, Label, Static, Tree
 
 import application.migration.generate as migration_generator
-import presentation.tui.views.overview as overview_module
 from application.diff.compare_schemas import SchemaComparisonResult
 from domain.column import Column
 from domain.database import Database
@@ -36,8 +35,9 @@ from presentation.tui import PgsdApp
 from presentation.tui.screens.main import MainScreen
 from presentation.tui.views._common import DiffRequested, SectionHeader
 from presentation.tui.views.diff import DiffView
-from presentation.tui.views.overview import OverviewView, _object_name
+from presentation.tui.views.overview import OverviewView
 from presentation.tui.widgets import Cmdbar, HeaderBar, Statusbar
+from presentation.viewdata import STAT_CARD_BY_OP, object_name
 
 if TYPE_CHECKING:
     from textual.message import Message
@@ -487,7 +487,7 @@ async def test_overview_without_comparison_shows_explicit_empty_state() -> None:
 
 @pytest.mark.unit
 def test_overview_stat_mapping_covers_every_delta_operation() -> None:
-    assert getattr(overview_module, "STAT_CARD_BY_OP", None) == {
+    assert STAT_CARD_BY_OP == {
         DeltaOp.CREATE: "added",
         DeltaOp.ALTER: "modified",
         DeltaOp.RENAME: "modified",
@@ -510,8 +510,8 @@ def test_overview_object_labels_include_parent_and_routine_signature() -> None:
         arg_signature=("integer", "text"),
     )
 
-    assert _object_name(column_ref) == "users.user_id"
-    assert _object_name(function_ref) == "find_user(integer, text)"
+    assert object_name(column_ref) == "users.user_id"
+    assert object_name(function_ref) == "find_user(integer, text)"
 
 
 @pytest.mark.unit

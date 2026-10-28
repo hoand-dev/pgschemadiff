@@ -10,8 +10,6 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from application.migration.generate import assess_deltas
-from application.sql_emit.risk import RiskLevel
-from domain.delta.base import DeltaOp
 from presentation.tui.views._common import (
     DiffRequested,
     Panel,
@@ -19,6 +17,7 @@ from presentation.tui.views._common import (
     markup,
     op_colour,
 )
+from presentation.viewdata import change_counts, object_name
 
 if TYPE_CHECKING:
     from textual import events
@@ -27,15 +26,7 @@ if TYPE_CHECKING:
 
     from application.diff.compare_schemas import SchemaComparisonResult
     from application.sql_emit.risk import RiskAssessment
-    from domain.identity import ObjectRef
 
-STAT_CARD_BY_OP = {
-    DeltaOp.CREATE: "added",
-    DeltaOp.ALTER: "modified",
-    DeltaOp.RENAME: "modified",
-    DeltaOp.REPLACE: "modified",
-    DeltaOp.DROP: "dropped",
-}
 _STAT_MARKUP = {
     "$success": "[$text-muted]$label[/]\n[$success bold]$value[/]",
     "$warning": "[$text-muted]$label[/]\n[$warning bold]$value[/]",
@@ -98,12 +89,7 @@ class OverviewView(Widget):
                 return
 
             assessed = assess_deltas(comparison.deltas)
-            counts = dict.fromkeys(("added", "modified", "dropped"), 0)
-            for _delta_id, assessment in assessed:
-                counts[STAT_CARD_BY_OP[assessment.delta.op]] += 1
-            counts["blocked"] = sum(
-                assessment.level is RiskLevel.BLOCKED for _delta_id, assessment in assessed
-            )
+            counts = change_counts(assessed)
 
             with Horizontal(classes="stat-grid"):
                 for category, label, prefix, colour in (
@@ -140,13 +126,13 @@ class OverviewView(Widget):
         delta = assessment.delta
         target = delta.target
         op = delta.op.name
-        object_name = _object_name(target)
+        target_name = object_name(target)
         segments = (
             markup("[$text-muted]$value[/]", value=f"{delta_id:<10}"),
             markup(_OP_MARKUP[op_colour(op)], value=f"{op:<10}"),
             markup("[$text-muted]$value[/]", value=f"{target.kind.value:<20}"),
             markup("[$text-muted]$value[/]", value=f"{target.qname.namespace:<16}"),
-            markup("[$primary]$value[/]", value=f"{object_name:<30}"),
+            markup("[$primary]$value[/]", value=f"{target_name:<30}"),
             markup("[$text-muted]$value[/]", value=f"{assessment.level.value:<12}"),
             markup("[$text-muted]$value[/]", value=assessment.reason),
         )
@@ -166,10 +152,3 @@ class OverviewView(Widget):
     def update_comparison(self, comparison: SchemaComparisonResult | None) -> None:
         """Render the current session comparison, or its empty state."""
         self.comparison = comparison
-
-
-def _object_name(target: ObjectRef) -> str:
-    if target.parent is not None:
-        return f"{target.parent.qname.name}.{target.qname.name}"
-    signature = f"({', '.join(target.arg_signature)})" if target.arg_signature else ""
-    return f"{target.qname.name}{signature}"

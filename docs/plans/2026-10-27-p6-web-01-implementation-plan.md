@@ -122,7 +122,7 @@ def status_by_ref(deltas: DeltaSet) -> dict[ObjectRef, str]:
     return statuses
 ```
 
-- [ ] **Step 1: Write failing tests** in `tests/unit/presentation/test_viewdata.py`. Reuse the comparison builders in `tests/unit/test_tui.py` (copy the minimal `Database`/`Table`/`Column` construction used there; do not import from the test module). Cover:
+- [x] **Step 1: Write failing tests** in `tests/unit/presentation/test_viewdata.py`. Reuse the comparison builders in `tests/unit/test_tui.py` (copy the minimal `Database`/`Table`/`Column` construction used there; do not import from the test module). Cover:
   - `op_status` for each `DeltaOp`;
   - `object_name` / `qualified_name` for a table, a column (parent) and a function with `arg_signature`;
   - `status_by_ref`: create + alter on one ref → `"mod"`; two creates → `"add"`;
@@ -130,10 +130,10 @@ def status_by_ref(deltas: DeltaSet) -> dict[ObjectRef, str]:
   - `inline_changes` for an `old_*`/`new_*` pair (`"type: 'int4' → 'int8'"` style line) and a drop (`"- "` prefix);
   - `tree_rows` on a nested model yields a branch row `(0, "delta", None)` then leaf rows with depth 1;
   - `find_snapshot_object` finds a column through its parent table.
-- [ ] **Step 2: Run** `uv run pytest tests/unit/presentation/test_viewdata.py -q` — expect `ModuleNotFoundError: presentation.viewdata`.
-- [ ] **Step 3: Create `viewdata.py`** by moving the bodies; update the four TUI modules to import from it. Delete the moved private functions from the TUI modules (no re-exports).
-- [ ] **Step 4: Run** `uv run pytest tests/unit/presentation/test_viewdata.py tests/unit/test_tui.py tests/unit/presentation -q` — all pass, TUI snapshot tests unchanged (`--snapshot-update` is NOT allowed here).
-- [ ] **Step 5: Gate + commit** `refactor(tui): extract pure display helpers into presentation.viewdata`.
+- [x] **Step 2: Run** `uv run pytest tests/unit/presentation/test_viewdata.py -q` — expect `ModuleNotFoundError: presentation.viewdata`.
+- [x] **Step 3: Create `viewdata.py`** by moving the bodies; update the four TUI modules to import from it. Delete the moved private functions from the TUI modules (no re-exports).
+- [x] **Step 4: Run** `uv run pytest tests/unit/presentation/test_viewdata.py tests/unit/test_tui.py tests/unit/presentation -q` — all pass, TUI snapshot tests unchanged (`--snapshot-update` is NOT allowed here).
+- [x] **Step 5: Gate + commit** `refactor(tui): extract pure display helpers into presentation.viewdata`.
 
 ---
 

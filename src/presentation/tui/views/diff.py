@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-from enum import Enum
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel
 from textual.containers import Horizontal, VerticalScroll
 from textual.reactive import reactive
 from textual.widget import Widget
 from textual.widgets import Static
 
 from application.migration.generate import assess_deltas
-from domain.identity import ObjectKind
 from presentation.tui.views._common import (
     Panel,
     SectionHeader,
@@ -22,10 +19,18 @@ from presentation.tui.views._common import (
     risk_chip,
     sql_content,
 )
+from presentation.viewdata import (
+    find_snapshot_object,
+    inline_changes,
+    model_rows,
+    qualified_name,
+    tree_rows,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from pydantic import BaseModel
     from textual import events
     from textual.app import ComposeResult
 
@@ -33,140 +38,39 @@ if TYPE_CHECKING:
     from application.migration.model import MigrationPlan
     from application.sql_emit.risk import RiskAssessment
     from domain.delta.base import DeltaBase
-    from domain.identity import ObjectRef
     from presentation.tui.session import TuiSession
 
 _MODES = ("side", "inline", "tree")
-_DELTA_METADATA = frozenset({"op", "kind", "target"})
-_CHILD_OBJECT_FIELDS = {
-    ObjectKind.COLUMN: "columns",
-    ObjectKind.CONSTRAINT: "constraints",
-    ObjectKind.TRIGGER: "triggers",
-    ObjectKind.POLICY: "policies",
-}
-
-
-def _value_text(value: object) -> str:
-    if isinstance(value, Enum):
-        return str(value.value)
-    if isinstance(value, BaseModel):
-        fields = ", ".join(
-            f"{name}={_value_text(getattr(value, name))}" for name in type(value).model_fields
-        )
-        return "{" + fields + "}"
-    if isinstance(value, (tuple, list)):
-        return "[" + ", ".join(_value_text(item) for item in value) + "]"
-    if isinstance(value, dict):
-        return "{" + ", ".join(f"{key}: {_value_text(item)}" for key, item in value.items()) + "}"
-    if isinstance(value, str):
-        return repr(value)
-    return str(value)
-
-
-def _nested_models(value: object) -> Iterator[BaseModel]:
-    if isinstance(value, BaseModel):
-        yield value
-        for name in type(value).model_fields:
-            yield from _nested_models(getattr(value, name))
-    elif isinstance(value, (tuple, list)):
-        for item in value:
-            yield from _nested_models(item)
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from _nested_models(item)
-
-
-def _find_snapshot_object(snapshot: BaseModel, target: ObjectRef) -> BaseModel | None:
-    for model in _nested_models(snapshot):
-        if getattr(model, "ref", None) == target:
-            return model
-
-    if target.parent is None:
-        return None
-    parent = _find_snapshot_object(snapshot, target.parent)
-    field_name = _CHILD_OBJECT_FIELDS.get(target.kind)
-    if parent is None or field_name is None:
-        return None
-    for child in getattr(parent, field_name, ()):
-        if not isinstance(child, BaseModel):
-            continue
-        if (
-            getattr(child, "ref", None) == target
-            or getattr(child, "name", None) == target.qname.name
-        ):
-            return child
-    return None
 
 
 def _model_fields(model: BaseModel, depth: int = 0) -> Iterator[Static]:
-    for name in type(model).model_fields:
-        value = getattr(model, name)
-        yield from _tree_lines(name, value, depth)
+    yield from _render_tree_rows(model_rows(model, depth))
 
 
 def _tree_lines(label: str, value: object, depth: int) -> Iterator[Static]:
-    indent = "  " * depth
-    if isinstance(value, BaseModel):
-        yield Static(markup("$indent$label:", indent=indent, label=label), classes="tree-line")
-        yield from _model_fields(value, depth + 1)
-        return
-    if isinstance(value, (tuple, list)) and any(isinstance(item, BaseModel) for item in value):
-        yield Static(markup("$indent$label:", indent=indent, label=label), classes="tree-line")
-        for index, item in enumerate(value):
-            yield from _tree_lines(f"[{index}]", item, depth + 1)
-        return
-    yield Static(
-        markup("$indent$label: $value", indent=indent, label=label, value=_value_text(value)),
-        classes="tree-line",
-    )
+    yield from _render_tree_rows(tree_rows(label, value, depth))
 
 
-def _inline_changes(
-    delta: DeltaBase,
-    source_object: BaseModel | None,
-    target_object: BaseModel | None,
-) -> tuple[str, ...]:
-    fields = type(delta).model_fields
-    names = [
-        name for name in fields if name not in _DELTA_METADATA and name in delta.model_fields_set
-    ]
-    paired: set[str] = set()
-    lines: list[str] = []
-    for name in names:
-        if name.startswith("old_"):
-            suffix = name.removeprefix("old_")
-            new_name = f"new_{suffix}"
-            if new_name in names:
-                lines.append(
-                    f"{suffix}: {_value_text(getattr(delta, name))} → "
-                    f"{_value_text(getattr(delta, new_name))}"
-                )
-                paired.update({name, new_name})
-    for name in names:
-        if name in paired:
-            continue
-        value = getattr(delta, name)
-        if name.startswith("new_"):
-            field_name = name.removeprefix("new_")
-            if (
-                source_object is not None
-                and target_object is not None
-                and hasattr(source_object, field_name)
-                and hasattr(target_object, field_name)
-                and getattr(target_object, field_name) == value
-            ):
-                lines.append(
-                    f"{field_name}: {_value_text(getattr(source_object, field_name))} → "
-                    f"{_value_text(value)}"
-                )
-                continue
-            lines.append(f"+ {field_name}: {_value_text(value)}")
-        elif name.startswith("old_"):
-            lines.append(f"- {name.removeprefix('old_')}: {_value_text(value)}")
+def _render_tree_rows(
+    rows: Iterator[tuple[int, str, str | None]],
+) -> Iterator[Static]:
+    for row_depth, row_label, row_value in rows:
+        indent = "  " * row_depth
+        if row_value is None:
+            yield Static(
+                markup("$indent$label:", indent=indent, label=row_label),
+                classes="tree-line",
+            )
         else:
-            sign = "-" if delta.op.value == "drop" else "+"
-            lines.append(f"{sign} {name}: {_value_text(value)}")
-    return tuple(lines)
+            yield Static(
+                markup(
+                    "$indent$label: $value",
+                    indent=indent,
+                    label=row_label,
+                    value=row_value,
+                ),
+                classes="tree-line",
+            )
 
 
 class DiffView(Widget):
@@ -274,15 +178,15 @@ class DiffView(Widget):
         _delta_id, assessment = selected
         delta = assessment.delta
         target = delta.target
-        source_object = _find_snapshot_object(comparison.source, target)
-        target_object = _find_snapshot_object(comparison.target, target)
-        qualified_name = _qualified_name(target)
+        source_object = find_snapshot_object(comparison.source, target)
+        target_object = find_snapshot_object(comparison.target, target)
+        target_name = qualified_name(target)
         profile = self.profile_name or "profile"
         crumb = (
             f"{profile} · {comparison.source.name} → {comparison.target.name} · {target.kind.value}"
         )
 
-        yield SectionHeader(f"Diff: {qualified_name}", crumb)
+        yield SectionHeader(f"Diff: {target_name}", crumb)
         with VerticalScroll():
             summary = (
                 op_chip(delta.op.name)
@@ -353,7 +257,7 @@ class DiffView(Widget):
         target_object: BaseModel | None,
     ) -> ComposeResult:
         with Panel("Inline changes", subtitle="typed delta fields"):
-            lines = _inline_changes(delta, source_object, target_object)
+            lines = inline_changes(delta, source_object, target_object)
             if not lines:
                 yield Static("No payload fields on this delta.", classes="diff-line")
             for line in lines:
@@ -407,10 +311,3 @@ class DiffView(Widget):
             self.delta_id = assessed[current_index - 1][0]
         elif widget_id == "nav-next" and current_index + 1 < len(assessed):
             self.delta_id = assessed[current_index + 1][0]
-
-
-def _qualified_name(target: ObjectRef) -> str:
-    if target.parent is not None:
-        return f"{target.parent.qname.fqn}.{target.qname.name}"
-    signature = f"({', '.join(target.arg_signature)})" if target.arg_signature else ""
-    return f"{target.qname.fqn}{signature}"

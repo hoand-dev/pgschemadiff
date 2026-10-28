@@ -61,7 +61,7 @@ from presentation.tui.views.connection import (
     ProfileSelected,
     TestBothRequested,
 )
-from presentation.tui.views.diff import _qualified_name
+from presentation.viewdata import qualified_name
 from presentation.tui.views.history import (
     HistoryRefreshRequested,
     HistoryRunSelected,
@@ -1379,7 +1379,7 @@ class PgsdApp(App[None]):
             [
                 candidate_id
                 for candidate_id, assessment in assess_deltas(comparison.deltas)
-                if _qualified_name(assessment.delta.target) == arguments
+                if qualified_name(assessment.delta.target) == arguments
             ]
             if comparison is not None
             else []

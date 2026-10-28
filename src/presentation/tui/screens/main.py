@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from rich.text import Text
@@ -10,8 +9,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import ContentSwitcher, Input, Static, Tree
 
-from domain.delta.base import DeltaOp
-from domain.identity import ObjectKind, ObjectRef, QualifiedName
+from domain.identity import ObjectKind
 from presentation.tui.views import (
     ApplyView,
     ConnectionView,
@@ -28,6 +26,13 @@ from presentation.tui.widgets import (
     Statusbar,
     TabSpec,
     ViewTabs,
+)
+from presentation.viewdata import (
+    KIND_LABELS,
+    object_key,
+    object_name,
+    snapshot_objects,
+    status_by_ref,
 )
 
 if TYPE_CHECKING:
@@ -47,23 +52,6 @@ TAB_SPECS: tuple[TabSpec, ...] = (
 )
 
 _GLYPHS = {"add": "+", "mod": "~", "del": "-"}
-_KIND_LABELS = {
-    ObjectKind.TABLE: "tables",
-    ObjectKind.VIEW: "views",
-    ObjectKind.MATERIALIZED_VIEW: "materialized views",
-    ObjectKind.INDEX: "indexes",
-    ObjectKind.SEQUENCE: "sequences",
-    ObjectKind.FUNCTION: "functions",
-    ObjectKind.PROCEDURE: "procedures",
-    ObjectKind.ENUM: "enums",
-    ObjectKind.COMPOSITE_TYPE: "composite types",
-    ObjectKind.DOMAIN_TYPE: "domain types",
-    ObjectKind.COLUMN: "columns",
-    ObjectKind.CONSTRAINT: "constraints",
-    ObjectKind.TRIGGER: "triggers",
-    ObjectKind.POLICY: "policies",
-    ObjectKind.EXTENSION: "extensions",
-}
 _KIND_ICONS = {
     ObjectKind.SCHEMA: "◈",
     ObjectKind.TABLE: "▦",
@@ -82,39 +70,6 @@ _KIND_ICONS = {
     ObjectKind.POLICY: "♧",
     ObjectKind.EXTENSION: "⬡",
 }
-_SCHEMA_COLLECTIONS = (
-    (ObjectKind.TABLE, "tables"),
-    (ObjectKind.INDEX, "indexes"),
-    (ObjectKind.ENUM, "enums"),
-    (ObjectKind.COMPOSITE_TYPE, "composite_types"),
-    (ObjectKind.DOMAIN_TYPE, "domain_types"),
-    (ObjectKind.SEQUENCE, "sequences"),
-    (ObjectKind.FUNCTION, "functions"),
-    (ObjectKind.PROCEDURE, "procedures"),
-    (ObjectKind.VIEW, "views"),
-    (ObjectKind.MATERIALIZED_VIEW, "materialized_views"),
-)
-
-
-def _op_status(op: DeltaOp) -> str:
-    if op is DeltaOp.CREATE:
-        return "add"
-    if op is DeltaOp.DROP:
-        return "del"
-    return "mod"
-
-
-def _object_name(ref: ObjectRef) -> str:
-    if ref.parent is not None:
-        return f"{ref.parent.qname.name}.{ref.qname.name}"
-    signature = f"({', '.join(ref.arg_signature)})" if ref.arg_signature else ""
-    return f"{ref.qname.name}{signature}"
-
-
-def _object_key(ref: ObjectRef) -> str:
-    parent = f".{ref.parent.qname.name}" if ref.parent is not None else ""
-    signature = f"({', '.join(ref.arg_signature)})" if ref.arg_signature else ""
-    return f"{ref.qname.namespace}.{ref.kind.value}{parent}.{ref.qname.name}{signature}"
 
 
 def _tree_label(kind: ObjectKind, name: str, status: str | None = None) -> Text:
@@ -122,63 +77,6 @@ def _tree_label(kind: ObjectKind, name: str, status: str | None = None) -> Text:
     glyph = f"  {_GLYPHS[status]}" if status is not None else ""
     content = markup("$icon $name$glyph", icon=icon, name=name, glyph=glyph)
     return Text(content.plain)
-
-
-def _snapshot_objects(
-    comparison: SchemaComparisonResult,
-) -> tuple[
-    dict[str, ObjectRef],
-    dict[str, dict[ObjectKind, set[ObjectRef]]],
-    set[ObjectRef],
-]:
-    schema_refs: dict[str, ObjectRef] = {}
-    schema_objects: dict[str, dict[ObjectKind, set[ObjectRef]]] = defaultdict(
-        lambda: defaultdict(set)
-    )
-    extensions: dict[ObjectRef, str | None] = {}
-
-    for database in (comparison.source, comparison.target):
-        for schema in database.schemas:
-            schema_refs[schema.name] = schema.ref
-            objects = schema_objects[schema.name]
-            for kind, attribute in _SCHEMA_COLLECTIONS:
-                objects[kind].update(item.ref for item in getattr(schema, attribute))
-            for table in schema.tables:
-                for column in table.columns:
-                    objects[ObjectKind.COLUMN].add(
-                        ObjectRef(
-                            kind=ObjectKind.COLUMN,
-                            qname=QualifiedName(
-                                namespace=table.ref.qname.namespace,
-                                name=column.name,
-                            ),
-                            parent=table.ref,
-                        )
-                    )
-                for constraint in table.constraints:
-                    objects[ObjectKind.CONSTRAINT].add(
-                        ObjectRef(
-                            kind=ObjectKind.CONSTRAINT,
-                            qname=QualifiedName(
-                                namespace=table.ref.qname.namespace,
-                                name=constraint.name,
-                            ),
-                            parent=table.ref,
-                        )
-                    )
-                objects[ObjectKind.TRIGGER].update(trigger.ref for trigger in table.triggers)
-                objects[ObjectKind.POLICY].update(policy.ref for policy in table.policies)
-        for extension in database.extensions:
-            extensions[extension.ref] = extension.installed_schema
-
-    unscoped_extensions: set[ObjectRef] = set()
-    for ref, schema_name in extensions.items():
-        if schema_name is not None and schema_name in schema_objects:
-            schema_objects[schema_name][ObjectKind.EXTENSION].add(ref)
-        else:
-            unscoped_extensions.add(ref)
-
-    return schema_refs, schema_objects, unscoped_extensions
 
 
 class MainScreen(Screen[None]):
@@ -274,28 +172,22 @@ class MainScreen(Screen[None]):
         if comparison is None:
             return
 
-        schema_refs, schema_objects, unscoped_extensions = _snapshot_objects(comparison)
-        status_by_ref: dict[ObjectRef, str] = {}
-        for delta in comparison.deltas:
-            status = _op_status(delta.op)
-            existing = status_by_ref.get(delta.target)
-            status_by_ref[delta.target] = (
-                status if existing is None or existing == status else "mod"
-            )
+        schema_refs, schema_objects, unscoped_extensions = snapshot_objects(comparison)
+        ref_status = status_by_ref(comparison.deltas)
 
         for schema_name in sorted(schema_objects):
             schema_key = f"schema:{schema_name}"
             schema_ref = schema_refs[schema_name]
             schema_node = tree.root.add(
-                _tree_label(ObjectKind.SCHEMA, schema_name, status_by_ref.get(schema_ref)),
+                _tree_label(ObjectKind.SCHEMA, schema_name, ref_status.get(schema_ref)),
                 expand=True,
                 data=schema_key,
             )
             self._selection_labels[schema_key] = schema_name
-            for kind, group_name in _KIND_LABELS.items():
+            for kind, group_name in KIND_LABELS.items():
                 refs = sorted(
                     schema_objects[schema_name].get(kind, set()),
-                    key=_object_key,
+                    key=object_key,
                 )
                 if not refs:
                     continue
@@ -307,13 +199,13 @@ class MainScreen(Screen[None]):
                 )
                 self._selection_labels[group_key] = group_name
                 for ref in refs:
-                    object_key = _object_key(ref)
-                    selection_key = f"object:{object_key}"
+                    key = object_key(ref)
+                    selection_key = f"object:{key}"
                     group_node.add_leaf(
-                        _tree_label(kind, _object_name(ref), status_by_ref.get(ref)),
+                        _tree_label(kind, object_name(ref), ref_status.get(ref)),
                         data=selection_key,
                     )
-                    self._selection_labels[selection_key] = _object_name(ref)
+                    self._selection_labels[selection_key] = object_name(ref)
 
         if unscoped_extensions:
             extension_group = tree.root.add(
@@ -322,18 +214,18 @@ class MainScreen(Screen[None]):
                 data="group:extensions",
             )
             self._selection_labels["group:extensions"] = "extensions"
-            for ref in sorted(unscoped_extensions, key=_object_key):
-                object_key = _object_key(ref)
-                selection_key = f"object:{object_key}"
+            for ref in sorted(unscoped_extensions, key=object_key):
+                key = object_key(ref)
+                selection_key = f"object:{key}"
                 extension_group.add_leaf(
                     _tree_label(
                         ObjectKind.EXTENSION,
-                        _object_name(ref),
-                        status_by_ref.get(ref),
+                        object_name(ref),
+                        ref_status.get(ref),
                     ),
                     data=selection_key,
                 )
-                self._selection_labels[selection_key] = _object_name(ref)
+                self._selection_labels[selection_key] = object_name(ref)
 
     def on_tree_node_selected(self, event: Tree.NodeSelected[str]) -> None:
         selection_key = event.node.data
