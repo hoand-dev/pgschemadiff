@@ -31,3 +31,91 @@ The `:diff <name>` command was exercised, but no matching change was available t
 ## Scope protection
 
 Only Task 9 frontend files, generated bundle, plan checkboxes, and this report are included. Seven unrelated SQL/catalog/test changes remain untouched and unstaged.
+
+## Review fix — tree row navigation (round 1)
+
+**Finding:** aggregate schema/group rows carry descendant `delta_ids`; the App selection callback navigated on any first ID. The callback now navigates only when the selected node has no children and has a delta ID. Changed leaf object navigation remains intact.
+
+**Initial Task 9 TDD evidence:** the prior session records RED from the missing `store.js`, a corrected test identity assertion, then GREEN with 3/3 store tests. Its original terminal transcript was not retained; no verbatim output is claimed here.
+
+**Regression check:** `node --test test/tree-navigation.test.mjs`
+
+RED, before the guard (expected failure):
+
+```text
+TAP version 13
+# Subtest: aggregate schema and group rows do not navigate; changed leaf rows do
+not ok 1 - aggregate schema and group rows do not navigate; changed leaf rows do
+  ---
+  duration_ms: 2.2616
+  type: 'test'
+  location: 'D:\\repositories\\pgschemadiff\\src\\presentation\\web\\frontend\\test\\tree-navigation.test.mjs:10:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   [
+    +     'diff',
+    +     'd-schema'
+    +   ],
+    +   [
+    +     'diff',
+    +     'd-group'
+    +   ]
+    + ]
+    - []
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: []
+  actual:
+    0:
+      0: 'diff'
+      1: 'd-schema'
+    1:
+      0: 'diff'
+      1: 'd-group'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///D:/repositories/pgschemadiff/src/presentation/web/frontend/test/tree-navigation.test.mjs:16:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77.9291
+Exited with code 1
+```
+
+GREEN, after the guard:
+
+```text
+TAP version 13
+# Subtest: aggregate schema and group rows do not navigate; changed leaf rows do
+ok 1 - aggregate schema and group rows do not navigate; changed leaf rows do
+  ---
+  duration_ms: 1.3286
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.8079
+```
+
+**Browser check:** with a stubbed comparison fixture, clicking `public` and `tables` collapsed/expanded their rows while URL stayed `/overview`; clicking leaf `users` navigated to `/diff/d0001`.
+
+**Post-fix verification:** `npm run build` passed; `node --test test/*.test.mjs` passed all 4 tests. The browser check used a stubbed API fixture because live PostgreSQL remains blocked by the Windows Psycopg ProactorEventLoop issue above. No new dependencies.

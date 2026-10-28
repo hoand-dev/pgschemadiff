@@ -253,7 +253,7 @@ export function App() {
           <Sidebar
             comparison={comparison}
             onSelect={(node) => {
-              if (node.delta_ids?.[0]) navigate('diff', node.delta_ids[0]);
+              if (!node.children?.length && node.delta_ids?.[0]) navigate('diff', node.delta_ids[0]);
             }}
             selected={route.view === 'diff' ? route.id : null}
           />
