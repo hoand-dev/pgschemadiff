@@ -1,6 +1,6 @@
 # pgschemadiff
 
-> Compare PostgreSQL schemas, generate safe migrations, with an interactive TUI and a scriptable CLI.
+> Compare PostgreSQL schemas, generate safe migrations, with an interactive TUI, local web UI, and a scriptable CLI.
 
 **Status:** 0.1.0 (alpha). Phases 0–5 delivered: inspect, diff, risk-gated generate, guarded apply, HTML reports and a TUI on real data; first PyPI release pending. See [`docs/ROADMAP.md`](docs/ROADMAP.md) and the [user guide](docs/guide/README.md).
 ## What it does
@@ -11,7 +11,7 @@
 - Classify each change by risk: `SAFE` / `WARNING` / `DANGEROUS` / `DESTRUCTIVE` / `BLOCKED`
 - Generate ordered migration SQL (topologically sorted; non-transactional units split out)
 - Apply migrations with per-unit transaction semantics, lock-timeout safety, resumable history, and a check that the database is still in the bundle's source state
-- Drive everything from a Textual TUI or a `pgsd` CLI
+- Drive everything from a Textual TUI a local `pgsd web` UI, or a `pgsd` CLI
 
 ## Installation
 
@@ -25,13 +25,17 @@ pipx install pgschemadiff
 
 > `pgsd inspect`, `pgsd diff`, `pgsd generate` and `pgsd apply` cover schemas, extensions, tables, columns, indexes, constraints, sequences, enum/composite/domain types, functions, procedures, views, materialized views, triggers and RLS policies. The TUI runs the same pipeline against your profiles.
 
-See the [user guide](docs/guide/README.md) for CLI options, risk gates, bundles, TUI behavior, and migration limitations.
+See the [user guide](docs/guide/README.md) for CLI options, risk gates, bundles, TUI and web behavior, and migration limitations.
 
 CLI messages support English (default) and Vietnamese via `PGSD_LANG=vi`.
 
 ```bash
 # launch the TUI
 pgsd                  # or: pgsd tui
+
+# launch the optional local web UI (install pgschemadiff[web] first)
+pgsd web
+pgsd web --port 8765 --no-open
 
 # inspect a schema
 pgsd inspect postgresql://user:pass@host:5432/db > snapshot.json

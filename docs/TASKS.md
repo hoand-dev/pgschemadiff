@@ -181,3 +181,14 @@ P0 baseline ─┐
 - ❌ `pg_dump` dependency (ADR-0004)
 - ❌ Idempotent migrations by default (only via opt-in flag)
 - ❌ Force-push or amend after pushing to `claude/stoic-pascal-LOygS`
+
+
+## Phase 6 - Local web UI
+
+| Status | ID | Title | Owner | Pri | Deps | Cx |
+|---|---|---|---|---|---|---|
+| [x] | P6-WEB-01 | Local web UI matching the reference design (`pgsd web`) | full-stack | P1 | P4-TUI-01..08, P5-SAFE-01 | L |
+
+Implementation and docs are delivered. Live PostgreSQL visual verification
+and direct Mocha/Latte reference comparison remain blocked/unverified on the
+current Windows environment; see `REVIEW.md` and the task report.

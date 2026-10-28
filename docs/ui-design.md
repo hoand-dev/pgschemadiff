@@ -302,3 +302,31 @@ the backend provides the data.
   prototype is **just decoration** — the user is already inside a real
   terminal when they run `pgsd`, so we do not render it. We keep the spirit
   (titlebar text) but drop the dots.
+
+
+## 12. Web adapter
+
+The optional `pgsd web` adapter presents the same seven data-backed views in a
+browser. This is an adapter over the existing application use cases, not a
+second implementation of comparison or migration behavior. Panels without a
+real data source remain hidden: AI review/modal, dependency graph, lock and
+duration estimates, replica-lag/free-space/backup probes, per-delta
+accept/skip, pause/continue, executable rollback, and editable settings
+(fonts, keymap, telemetry, and `config.toml` preview).
+
+| URL | View |
+|---|---|
+| `/connection` | Connection and profiles |
+| `/overview` | Comparison summary and changes |
+| `/diff/<delta_id>?mode=side` | Diff; `mode` may be `side`, `inline`, or `tree` |
+| `/migration` | Migration plan and SQL |
+| `/apply` or `/apply/<run_id>` | Apply controls and run stream |
+| `/history` | Previous runs |
+| `/settings` | Read-only settings and theme |
+
+The server binds to loopback only. Each launch uses a one-time token in the
+printed URL, exchanged for an HttpOnly cookie; Host and Origin checks,
+ same-origin JSON protections, and a restrictive Content Security Policy
+protect local requests. Do not share the token URL. See [Web guide](guide/web.md)
+for launch instructions. The TUI remains the default `pgsd` experience.
+

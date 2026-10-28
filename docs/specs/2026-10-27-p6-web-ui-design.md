@@ -1,6 +1,6 @@
 # P6-WEB-01 — Local web UI (`pgsd web`) design
 
-**Status:** Design approved in brainstorming 2026-10-27; spec awaiting user review.
+**Status:** Approved; implementation delivered. Live PostgreSQL visual verification and direct Mocha/Latte reference comparison remain pending (see `REVIEW.md`).
 **Date:** 2026-10-27
 **Task:** new `docs/TASKS.md` row P6-WEB-01 "Local web UI matching the reference design"
 **Plan:** `docs/plans/2026-10-27-p6-web-01-implementation-plan.md` (to be written after spec approval)

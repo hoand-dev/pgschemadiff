@@ -1009,7 +1009,7 @@ Mark `@pytest.mark.integration`.
 - Modify: `README.md`, user guide under `docs/guide/` (new page `web.md`: install `pgschemadiff[web]`, `pgsd web`, token URL, `--port`, `--no-open`, rebuilding the frontend)
 - Modify: `docs/TASKS.md` (Phase 6 table with P6-WEB-01), `docs/ROADMAP.md` (Phase 6 row), spec status line
 
-- [ ] **Step 1:** write docs.
+- [x] **Step 1:** write docs.
 - [ ] **Step 2:** visual check: `pgsd web` on a real database next to `docs/ui-design/reference/pgschemadiff.html`, all seven views, Mocha and Latte; record differences that remain (and why) in `REVIEW.md`.
-- [ ] **Step 3: Full gate** — `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/ tests/`, `uv run lint-imports` (7 contracts KEPT), `uv run pytest -m "not integration and not benchmark" -q`, `uv run pytest tests/integration --collect-only -q`, `npm ci && npm run build && git diff --exit-code -- src/presentation/web/static` in `src/presentation/web/frontend`, `uv build` + `scripts/check_dist.py`. Paste the tails in the report.
-- [ ] **Step 4: Commit** `docs: P6-WEB-01 web UI guide, ui-design web section, Phase 6 tracking`.
+- [x] **Step 3: Full gate** — `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/ tests/`, `uv run lint-imports` (7 contracts KEPT), `uv run pytest -m "not integration and not benchmark" -q`, `uv run pytest tests/integration --collect-only -q`, `npm ci && npm run build && git diff --exit-code -- src/presentation/web/static` in `src/presentation/web/frontend`, `uv build` + `scripts/check_dist.py`. Paste the tails in the report.
+- [x] **Step 4: Commit** `docs: P6-WEB-01 web UI guide, ui-design web section, Phase 6 tracking`.

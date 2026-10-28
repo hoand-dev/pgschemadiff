@@ -13,6 +13,7 @@ Start here:
 
 - [Getting started](getting-started.md) — install and run a first migration.
 - [CLI reference](cli.md) — options, output streams, and exit codes.
+- [Web UI guide](web.md) - local browser adapter and frontend rebuild.
 - [TUI guide](tui.md) — profiles, screens, commands, and apply confirmation.
 - [Bundles](bundles.md) — generated files, transactions, history, and resume.
 - [Risk and safety](risk-and-safety.md) — risk levels and review workflow.

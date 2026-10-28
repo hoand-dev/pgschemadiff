@@ -1,0 +1,50 @@
+# Web UI guide
+
+The optional web adapter provides browser access to the same application
+workflows as the TUI. It binds to `127.0.0.1`; it is not a remotely hosted
+service.
+
+## Install and launch
+
+Install the web extra in the environment that provides `pgsd`:
+
+```bash
+pip install 'pgschemadiff[web]'
+pgsd web
+```
+
+The command prints a tokenized local URL and opens it unless disabled. Keep
+the URL private: its one-time token establishes the browser session.
+
+```bash
+pgsd web --port 8765
+pgsd web --no-open
+pgsd web --port 8765 --no-open
+```
+
+The server remains loopback-only; no host-binding option is provided.
+Profiles and PostgreSQL connection configuration follow the same conventions
+as the TUI.
+
+## Views and limits
+
+The UI includes Connection, Overview, Diff, Migration, Apply, History, and
+Settings. Diff URLs accept `/diff/<delta_id>?mode=side`, `inline`, or `tree`.
+Panels requiring unavailable data or unsupported actions remain hidden; see
+[UI design contract](../ui-design.md#12-web-adapter).
+
+## Rebuild frontend assets
+
+Frontend source lives in `src/presentation/web/frontend`; committed bundled
+assets live in `src/presentation/web/static` and are included in distributions.
+For frontend development, use Node.js and run:
+
+```bash
+cd src/presentation/web/frontend
+npm ci
+npm test
+npm run build
+```
+
+Commit the generated static bundle with frontend changes. End users do not need
+Node.js.

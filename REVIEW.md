@@ -172,3 +172,20 @@ The `dsn()` return value, if ever logged or included in an exception message, le
 | 10 | P3 | Error handling | `yaml_loader.py:29` | No per-profile error handling — bad YAML crashes app |
 | 11 | P4 | Security | `profile.py:28` | `dsn()` returns plaintext password in URL |
 | 12 | P5 | Style | `styles.tcss:97` | Dead CSS selectors never matched by any widget |
+
+
+## P6-WEB-01 visual verification (2026-10-28)
+
+- The web adapter and its seven views are implemented, but the required Step 2
+  live check against a real PostgreSQL database was not completed. Prior Task 10
+  and Task 11 reports record Psycopg failing on Windows with
+  `Psycopg cannot use the 'ProactorEventLoop' to run in async mode.` This was
+  not bypassed; no live compare, migration, apply, or history behavior is
+  claimed.
+- All-seven-view visual parity in both Mocha and Latte against
+  `docs/ui-design/reference/pgschemadiff.html` also remains unverified. Earlier
+  fixture inspection is not a substitute for the specified direct theme/reference
+  comparison. Use a supported environment with real PostgreSQL to complete it.
+- Known inherited findings from Task 10 remain: low-contrast text, missing main
+  landmark, Sidebar “changes only” label, and horizontal overflow at narrow
+  viewport. These were outside Task 13 scope and are not claimed fixed.
