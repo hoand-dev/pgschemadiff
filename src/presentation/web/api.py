@@ -3,32 +3,39 @@
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
 from application.sql_emit.risk import RiskLevel
 from presentation import workflow
 from presentation.composition import check_connectivity
+from presentation.web.runs import TERMINAL, ApplyRun, RunRegistry, sse_format
 from presentation.web.serialize import (
     CAPABILITIES,
     bundle_json,
     comparison_json,
     diff_json,
+    event_json,
     history_json,
     migration_json,
     profiles_json,
+    result_json,
 )
 from presentation.web.server import create_app
 from presentation.web.session import Busy, WebSession
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from starlette.applications import Starlette
     from starlette.requests import Request
 
+    from application.migration.bundle import ValidatedBundle
     from domain.models.profile import Profile
     from presentation.composition import TuiDependencies
     from presentation.web.server import ServerConfig
@@ -38,8 +45,99 @@ if TYPE_CHECKING:
 class WebContext:
     deps: TuiDependencies
     session: WebSession
-    runs: Any | None = None
+    runs: RunRegistry | None = None
     profiles_loaded: bool = False
+
+
+@dataclass(frozen=True)
+class ApplyRequest:
+    dry_run: bool
+    approve_destructive: bool
+    lock_timeout_ms: int
+    statement_timeout_ms: int
+
+
+def _apply_request(body: dict[str, object] | None) -> ApplyRequest | None:
+    if body is None:
+        return None
+    dry_run = body.get("dry_run")
+    approve = body.get("approve_destructive")
+    lock = body.get("lock_timeout_ms")
+    statement = body.get("statement_timeout_ms")
+    if (
+        not isinstance(dry_run, bool)
+        or not isinstance(approve, bool)
+        or type(lock) is not int
+        or type(statement) is not int
+        or not 0 <= lock <= 86_400_000
+        or not 0 <= statement <= 86_400_000
+    ):
+        return None
+    return ApplyRequest(dry_run, approve, lock, statement)
+
+
+async def _apply_body(
+    run: ApplyRun, ctx: WebContext, profile: Profile, bundle: ValidatedBundle, req: ApplyRequest
+) -> None:
+    try:
+        guard = await workflow.verify_target_state(ctx.deps, profile, bundle, dry_run=req.dry_run)
+        run.push(
+            {"type": "status", "message": workflow.source_check_status(guard, dry_run=req.dry_run)}
+        )
+        if req.dry_run:
+            run.push(
+                {
+                    "type": TERMINAL,
+                    "status": "dry-run-passed",
+                    "message": workflow.MSG_DRY_RUN_PASSED,
+                    "result": None,
+                }
+            )
+            return
+        result = await workflow.run_apply(
+            ctx.deps,
+            profile,
+            bundle,
+            lock_timeout_ms=req.lock_timeout_ms,
+            statement_timeout_ms=req.statement_timeout_ms,
+            approve_destructive=req.approve_destructive,
+            on_event=lambda event: run.push(event_json(event)),
+            history_lock=ctx.session.history_lock,
+        )
+        run.push(
+            {
+                "type": TERMINAL,
+                "status": result.status,
+                "message": workflow.MSG_APPLY_FINISHED,
+                "result": result_json(result),
+            }
+        )
+    except asyncio.CancelledError:
+        message = workflow.MSG_DRY_RUN_CANCELLED if req.dry_run else workflow.MSG_APPLY_CANCELLED
+        run.push({"type": TERMINAL, "status": "cancelled", "message": message, "result": None})
+        raise
+    except workflow.ApplyFailed as error:
+        run.push(
+            {
+                "type": TERMINAL,
+                "status": "failed",
+                "message": str(error),
+                "result": result_json(error.result),
+            }
+        )
+    except workflow.WorkflowError as error:
+        run.push({"type": TERMINAL, "status": "error", "message": str(error), "result": None})
+    except Exception:
+        run.push(
+            {
+                "type": TERMINAL,
+                "status": "error",
+                "message": workflow.MSG_APPLY_FAILED,
+                "result": None,
+            }
+        )
+    finally:
+        ctx.session.active.discard("apply")
 
 
 def _error(message: str, status_code: int = 400) -> JSONResponse:
@@ -81,6 +179,78 @@ async def _expanded_path(value: str) -> Path:
 
 
 def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures share one context
+    if ctx.runs is None:
+        ctx.runs = RunRegistry()
+    registry = ctx.runs
+
+    async def apply(request: Request) -> JSONResponse:
+        req = _apply_request(await _body(request))
+        if req is None:
+            return _error("Invalid request.")
+        if ctx.session.active:
+            return _busy()
+        profile = ctx.session.selected_profile
+        if profile is None:
+            return _error(workflow.MSG_NO_PROFILE)
+        bundle = ctx.session.validated_bundle
+        if bundle is None or (
+            ctx.session.written_bundle_path is not None
+            and ctx.session.validated_bundle_path != ctx.session.written_bundle_path
+        ):
+            return _error(workflow.MSG_BUNDLE_FAILED)
+        if workflow.has_blocked_unit(bundle):
+            return _error(workflow.MSG_BLOCKED_UNIT)
+        if (
+            not req.dry_run
+            and not req.approve_destructive
+            and workflow.has_destructive_unit(bundle)
+        ):
+            return _error("Bundle has DESTRUCTIVE units; approve_destructive is required.")
+        ctx.session.active.add("apply")
+        run = registry.start(
+            lambda run: _apply_body(run, ctx, profile, bundle, req), dry_run=req.dry_run
+        )
+        return JSONResponse({"run_id": run.id})
+
+    async def get_run(request: Request) -> JSONResponse:
+        run = registry.get(request.path_params["run_id"])
+        if run is None:
+            return _error("Not found.", 404)
+        return JSONResponse(
+            {
+                "run_id": run.id,
+                "dry_run": run.dry_run,
+                "finished": run.finished,
+                "events": len(run.events),
+                "last": run.events[-1] if run.events else None,
+            }
+        )
+
+    async def run_events(request: Request) -> JSONResponse | StreamingResponse:
+        run = registry.get(request.path_params["run_id"])
+        if run is None:
+            return _error("Not found.", 404)
+        try:
+            after = int(request.headers.get("Last-Event-ID", "0"))
+        except ValueError:
+            return _error("Invalid Last-Event-ID.")
+        if after < 0:
+            return _error("Invalid Last-Event-ID.")
+
+        async def stream() -> AsyncIterator[str]:
+            async for index, payload in run.stream(after):
+                yield sse_format(index, payload)
+
+        return StreamingResponse(stream(), media_type="text/event-stream")
+
+    async def cancel_run(request: Request) -> JSONResponse:
+        run = registry.get(request.path_params["run_id"])
+        if run is None:
+            return _error("Not found.", 404)
+        if not await registry.cancel(run.id):
+            return _error("Run has finished.", 409)
+        return JSONResponse({"cancelled": True})
+
     async def get_profiles(_request: Request) -> JSONResponse:
         try:
             await _load_profiles(ctx)
@@ -299,6 +469,10 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
         Route("/migration", generate_migration, methods=["POST"]),
         Route("/migration/write", write_migration, methods=["POST"]),
         Route("/apply/bundle", load_bundle, methods=["POST"]),
+        Route("/apply", apply, methods=["POST"]),
+        Route("/apply/{run_id}", get_run, methods=["GET"]),
+        Route("/apply/{run_id}/events", run_events, methods=["GET"]),
+        Route("/apply/{run_id}/cancel", cancel_run, methods=["POST"]),
         Route("/history", get_history, methods=["GET"]),
         Route("/settings", get_settings, methods=["GET"]),
         Route("/capabilities", get_capabilities, methods=["GET"]),
@@ -307,4 +481,17 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
 
 def build_app(deps: TuiDependencies, config: ServerConfig) -> Starlette:
     """Build the secured web app with a fresh in-memory session."""
-    return create_app(config, api_routes=routes(WebContext(deps, WebSession())))
+    ctx = WebContext(deps, WebSession())
+    app = create_app(config, api_routes=routes(ctx))
+    assert ctx.runs is not None
+    registry = ctx.runs
+
+    @asynccontextmanager
+    async def lifespan(_app: Starlette) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            await registry.shutdown()
+
+    app.router.lifespan_context = lifespan
+    return app

@@ -667,11 +667,11 @@ Routes:
 
 `build_app` registers `on_shutdown=[registry.shutdown]` (Ctrl+C path) — the same cancellation the cancel route uses.
 
-- [ ] **Step 1: Tests.**
+- [x] **Step 1: Tests.**
   - `test_runs.py`: `stream(after=2)` yields only events 3..n; a stream started before the terminal event receives it and ends; `cancel` on a running task produces a terminal `cancelled` payload; `shutdown` cancels unfinished runs.
   - `test_api_apply.py` (fake `executor_factory` whose executor drives a fake `apply_migration` via `monkeypatch.setattr(workflow_module, "apply_migration", fake)` emitting `RunStarted`, `UnitStarted`, `UnitFinished`, `RunFinished`): SSE body order ends with `"type":"done"`; reconnect with `Last-Event-ID: 2` returns events from 3; destructive without approval → 400; blocked → 400; dry-run → terminal `dry-run-passed`; second `POST /apply` while running → 409; cancel → terminal `cancelled` with `MSG_APPLY_CANCELLED`; the fixture password never appears in any SSE line.
-- [ ] **Step 2–4:** fail → implement → pass.
-- [ ] **Step 5: Gate + commit** `feat(web): apply runs with SSE replay and cancellation`.
+- [x] **Step 2–4:** fail → implement → pass.
+- [x] **Step 5: Gate + commit** `feat(web): apply runs with SSE replay and cancellation`.
 
 ---
 
