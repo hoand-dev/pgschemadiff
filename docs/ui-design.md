@@ -307,15 +307,17 @@ the backend provides the data.
 ## 12. Web adapter
 
 The optional `pgsd web` adapter presents the same seven data-backed views in a
-browser. This is an adapter over the existing application use cases, not a
-second implementation of comparison or migration behavior. Panels without a
-real data source remain hidden: AI review/modal, dependency graph, lock and
-duration estimates, replica-lag/free-space/backup probes, per-delta
-accept/skip, pause/continue, executable rollback, and editable settings
-(fonts, keymap, telemetry, and `config.toml` preview).
+browser. `/` redirects to `/overview`. This is an adapter over the existing
+application use cases, not a second implementation of comparison or migration
+behavior. Panels without a real data source remain hidden (see the shared
+[§10 hidden-panel contract](#10-screens)): AI review/modal, dependency graph,
+row counts, lock and duration estimates, replica-lag/free-space/backup probes,
+per-delta accept/skip, pause/continue, executable rollback, and editable
+settings (fonts, keymap, telemetry, and `config.toml` preview).
 
 | URL | View |
 |---|---|
+| `/` | Redirects to `/overview` |
 | `/connection` | Connection and profiles |
 | `/overview` | Comparison summary and changes |
 | `/diff/<delta_id>?mode=side` | Diff; `mode` may be `side`, `inline`, or `tree` |
@@ -326,7 +328,10 @@ accept/skip, pause/continue, executable rollback, and editable settings
 
 The server binds to loopback only. Each launch uses a one-time token in the
 printed URL, exchanged for an HttpOnly cookie; Host and Origin checks,
- same-origin JSON protections, and a restrictive Content Security Policy
-protect local requests. Do not share the token URL. See [Web guide](guide/web.md)
-for launch instructions. The TUI remains the default `pgsd` experience.
-
+same-origin JSON protections, and a restrictive Content Security Policy
+protect local requests. Do not share the token URL. `:apply` only navigates to
+Apply. A saved bundle can be dry-run or applied via their respective buttons;
+real apply requires confirmation, and destructive bundles require explicit
+destructive approval. Bundles with BLOCKED changes cannot be applied. See
+[Web guide](guide/web.md) for launch instructions. The TUI remains the default
+`pgsd` experience.

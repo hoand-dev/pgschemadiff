@@ -11,7 +11,7 @@
 - Classify each change by risk: `SAFE` / `WARNING` / `DANGEROUS` / `DESTRUCTIVE` / `BLOCKED`
 - Generate ordered migration SQL (topologically sorted; non-transactional units split out)
 - Apply migrations with per-unit transaction semantics, lock-timeout safety, resumable history, and a check that the database is still in the bundle's source state
-- Drive everything from a Textual TUI a local `pgsd web` UI, or a `pgsd` CLI
+- Drive everything from a Textual TUI, a local `pgsd web` UI, or a `pgsd` CLI
 
 ## Installation
 

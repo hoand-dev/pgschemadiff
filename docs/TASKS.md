@@ -187,8 +187,8 @@ P0 baseline ─┐
 
 | Status | ID | Title | Owner | Pri | Deps | Cx |
 |---|---|---|---|---|---|---|
-| [x] | P6-WEB-01 | Local web UI matching the reference design (`pgsd web`) | full-stack | P1 | P4-TUI-01..08, P5-SAFE-01 | L |
+| [ ] | P6-WEB-01 | Local web UI matching the reference design (`pgsd web`) | full-stack | P1 | P4-TUI-01..08, P5-SAFE-01 | L |
 
-Implementation and docs are delivered. Live PostgreSQL visual verification
-and direct Mocha/Latte reference comparison remain blocked/unverified on the
-current Windows environment; see `REVIEW.md` and the task report.
+Implementation and docs are delivered, but task remains pending until live
+PostgreSQL visual verification and direct Mocha/Latte reference comparison are
+completed in a supported environment; see `REVIEW.md` and the task report.
