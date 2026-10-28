@@ -933,9 +933,9 @@ Source: `docs/ui-design/reference/views-a.jsx`. Field mapping (left = reference,
 | AI hints | removed |
 | no comparison / unknown id | `"No comparison available. Compare schemas to inspect a delta."` / `"Unknown delta ID: <id>"` + list of IDs |
 
-- [ ] **Step 1:** port the three views; wire into `app.jsx`; `npm run build`.
+- [x] **Step 1:** port the three views; wire into `app.jsx`; `npm run build`.
 - [ ] **Step 2:** browser pane against a real profile with at least one create, alter and drop: each panel shows data, filters work, row click opens the diff, the three modes render, deep link to an unknown ID shows the not-found state. Compare side by side with `docs/ui-design/reference/pgschemadiff.html` (Mocha and Latte) and fix spacing differences.
-- [ ] **Step 3: Gate + commit** `feat(web): connection, overview and diff views`.
+- [x] **Step 3: Gate + commit** `feat(web): connection, overview and diff views`.
 
 ---
 

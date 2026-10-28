@@ -3,6 +3,9 @@ import { actions, initialState, reducer } from './store.js';
 import { navigate, useRoute } from './router.js';
 import { Cmdbar, Header, Sidebar, Statusbar } from './chrome.jsx';
 import { HelpModal } from './modals.jsx';
+import { ConnectionView } from './views/connection.jsx';
+import { OverviewView } from './views/overview.jsx';
+import { DiffView } from './views/diff.jsx';
 
 const VIEW_TABS = [
   { id: 'connection', key: 'c', label: 'Connection', kb: 'gc' },
@@ -178,6 +181,10 @@ export function App() {
   const comparison = state.comparison;
   const counts = comparison?.counts;
   const changes = comparison?.changes || [];
+  const unknownDiff = route.view === 'diff' && route.id && comparison
+    && !changes.some((change) => change.delta_id === route.id);
+  const staleDiffNotFound = state.error === 'Not found.'
+    && (route.view !== 'diff' || unknownDiff);
   const selectedChange = route.view === 'diff' && route.id && (state.diff?.qualified_name
     || changes.find((change) => change.delta_id === route.id)?.qualified_name
     || route.id);
@@ -260,7 +267,38 @@ export function App() {
           <div className="main">
             {tabbar}
             <div className="view" aria-live="polite">
-              {state.error && <div className="note err">{state.error}</div>}
+              {state.error && !staleDiffNotFound && <div className="note err">{state.error}</div>}
+              {route.view === 'connection' && <ConnectionView
+                key={state.selected?.name || 'no-profile'}
+                selected={state.selected}
+                profiles={state.profiles || []}
+                configPath={state.configPath}
+                busy={state.busy}
+                onTest={() => state.selected && appActions.testProfile(state.selected.name)}
+                onCompare={async () => {
+                  const result = await appActions.compare();
+                  if (result) navigate('overview');
+                }}
+                onSelectProfile={(name) => appActions.selectProfile(name)}
+              />}
+              {route.view === 'overview' && <OverviewView
+                comparison={comparison}
+                busy={state.busy}
+                onReDiff={() => appActions.compare()}
+                onGenerate={() => navigate('migration')}
+                onPickChange={(change) => navigate('diff', change.delta_id)}
+                onNavigate={(view) => navigate(view)}
+              />}
+              {route.view === 'diff' && <DiffView
+                id={route.id}
+                mode={route.mode}
+                comparison={comparison}
+                diff={state.diff}
+                busy={state.busy}
+                onPickId={(id) => navigate('diff', id, route.mode === 'side' ? null : route.mode)}
+                onModeChange={(mode) => navigate('diff', route.id, mode)}
+                onNavigate={(view) => navigate(view)}
+              />}
             </div>
           </div>
         </div>
