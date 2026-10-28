@@ -557,9 +557,9 @@ Handlers (each wraps work in `try/except WorkflowError → 4xx {"error": str(e)}
 
 Request bodies: parse with `await request.json()`; non-object or wrong field types → 400 `{"error": "Invalid request."}`.
 
-- [ ] **Step 1: Tests** (fake `TuiDependencies` as in Task 2; client via `build_app` + token exchange; POSTs send `Origin: http://127.0.0.1:8000` and JSON). For each route one success and one error case; plus: compare while `session.active == {"apply"}` → 409; concurrent compare (hold a fake compare on an `asyncio.Event`, fire a second request) → 409; error bodies contain no `"Traceback"`; serialized JSON never contains the fixture password.
-- [ ] **Step 2–4:** fail → implement → pass.
-- [ ] **Step 5: Gate + commit** `feat(web): JSON API for profiles, compare, diff, migration, bundle, history`.
+- [x] **Step 1: Tests** (fake `TuiDependencies` as in Task 2; client via `build_app` + token exchange; POSTs send `Origin: http://127.0.0.1:8000` and JSON). For each route one success and one error case; plus: compare while `session.active == {"apply"}` → 409; concurrent compare (hold a fake compare on an `asyncio.Event`, fire a second request) → 409; error bodies contain no `"Traceback"`; serialized JSON never contains the fixture password.
+- [x] **Step 2–4:** fail → implement → pass.
+- [x] **Step 5: Gate + commit** `feat(web): JSON API for profiles, compare, diff, migration, bundle, history`.
 
 ---
 

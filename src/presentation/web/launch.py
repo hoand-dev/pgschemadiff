@@ -11,7 +11,8 @@ import typer
 import uvicorn
 
 from presentation.composition import create_tui_dependencies
-from presentation.web.server import ServerConfig, create_app
+from presentation.web.api import build_app
+from presentation.web.server import ServerConfig
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -24,8 +25,8 @@ def run(*, config_path: Path | None, port: int, open_browser: bool) -> None:
         sock.bind(("127.0.0.1", port))
         sock.listen(128)
         bound_port = sock.getsockname()[1]
-        create_tui_dependencies(config_path)
-        app = create_app(ServerConfig(token=token, port=bound_port))
+        deps = create_tui_dependencies(config_path)
+        app = build_app(deps, ServerConfig(token=token, port=bound_port))
         url = f"http://127.0.0.1:{bound_port}/overview?token={token}"
         typer.echo(f"pgsd web: {url}")
         if open_browser:

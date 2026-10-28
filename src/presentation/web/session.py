@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from pathlib import Path
 
     from application.diff.compare_schemas import SchemaComparisonResult
@@ -58,7 +58,7 @@ class WebSession:
         self.validated_bundle_path = None
 
     @contextmanager
-    def exclusive(self, kind: str) -> Iterator[None]:
+    def exclusive(self, kind: str) -> Generator[None]:
         """Guard an operation against duplicates and concurrent apply work."""
         if kind in self.active or ("apply" in self.active and kind != "apply"):
             raise Busy
