@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 
 import pytest
+import uvicorn
 from httpx import ASGITransport, AsyncClient
 
 from application.migration.apply import (
@@ -22,11 +23,12 @@ from application.migration.bundle import BundleUnit, ValidatedBundle
 from application.sql_emit.risk import RiskLevel
 from domain.models.profile import ConnectionInfo, Profile
 from presentation import workflow
-from presentation.web import api
+from presentation.web import api, launch
 from presentation.web.server import ServerConfig, create_app
 from presentation.web.session import WebSession
 
 if TYPE_CHECKING:
+    import socket
     from collections.abc import AsyncIterator, Callable
 
     from application.migration.apply import ApplyEvent
@@ -305,3 +307,61 @@ async def test_build_app_shutdown_cancels_runs(
         run_id = await _start(harness)
         await asyncio.wait_for(harness.entered.wait(), 1)
     assert (await _events(harness, run_id))[-1]["status"] == "cancelled"
+
+
+async def test_uvicorn_shutdown_with_idle_sse_cancels_apply(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    captured: list[tuple[uvicorn.Server, socket.socket]] = []
+
+    def capture_server(server: uvicorn.Server, sockets: list[socket.socket]) -> None:
+        # Keep launch's actual config and listening socket, but serve on this test's loop.
+        captured.append((server, sockets[0].dup()))
+
+    monkeypatch.setattr(uvicorn.Server, "run", capture_server)
+    monkeypatch.setattr(launch, "create_tui_dependencies", lambda _path: harness.ctx.deps)
+    monkeypatch.setattr(api, "WebContext", lambda *_args: harness.ctx)
+    monkeypatch.setattr("presentation.web.launch.secrets.token_urlsafe", lambda _size: "token")
+    launch.run(config_path=None, port=0, open_browser=False)
+    server, sock = captured[0]
+    server.config.http = "h11"  # Exercise the incomplete-response shutdown path explicitly.
+    origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
+    harness.release.clear()
+    serving = asyncio.create_task(server.serve(sockets=[sock]))
+    try:
+        async with asyncio.timeout(5):
+            while not server.started:
+                await asyncio.sleep(0.01)
+        async with AsyncClient(base_url=origin, headers={"origin": origin}) as client:
+            await client.get("/?token=token", follow_redirects=False)
+            response = await client.post("/api/apply", json=BODY)
+            assert response.status_code == 200
+            run_id = response.json()["run_id"]
+            async with client.stream("GET", f"/api/apply/{run_id}/events") as response:
+                assert response.status_code == 200
+                lines = response.aiter_lines()
+                async with asyncio.timeout(5):
+                    async for line in lines:
+                        if '"type":"RunStarted"' in line:
+                            break
+                assert harness.ctx.runs is not None
+                run = harness.ctx.runs.get(run_id)
+                assert run is not None
+                assert run.events[-1]["type"] == "RunStarted"
+                assert run._waiters  # SSE is idle, awaiting another apply event.
+                server.should_exit = True  # Same graceful-shutdown path as first Ctrl+C.
+                await asyncio.wait_for(asyncio.shield(serving), timeout=4)
+                assert run.finished
+                assert run.events[-1]["status"] == "cancelled"
+                assert run.events[-1]["message"] == workflow.MSG_APPLY_CANCELLED
+                assert run.task is not None
+                assert run.task.done()
+                assert not harness.ctx.session.active
+                assert not harness.ctx.session.history_lock.locked()
+                assert server.config.timeout_graceful_shutdown == 1
+    finally:
+        # Also release the unpatched server after the expected RED timeout.
+        harness.release.set()
+        server.should_exit = True
+        await asyncio.wait_for(serving, timeout=5)
+        sock.close()

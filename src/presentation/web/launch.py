@@ -31,4 +31,7 @@ def run(*, config_path: Path | None, port: int, open_browser: bool) -> None:
         typer.echo(f"pgsd web: {url}")
         if open_browser:
             webbrowser.open(url)
-        uvicorn.Server(uvicorn.Config(app, log_level="warning", lifespan="on")).run(sockets=[sock])
+        # Bound SSE draining so shutdown reaches lifespan and cancels active applies.
+        uvicorn.Server(
+            uvicorn.Config(app, log_level="warning", lifespan="on", timeout_graceful_shutdown=1)
+        ).run(sockets=[sock])
