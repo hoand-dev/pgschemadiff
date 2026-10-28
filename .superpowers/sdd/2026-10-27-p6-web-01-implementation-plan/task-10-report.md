@@ -49,3 +49,12 @@
 - Live PostgreSQL comparison remains blocked on Windows: Psycopg reports `Psycopg cannot use the 'ProactorEventLoop' to run in async mode.` No successful live comparison is claimed; the real-profile browser-plan step remains unchecked.
 - Direct Latte/reference comparison remains unverified. Existing Lighthouse findings above remain outside this task’s view changes.
 - The seven unrelated SQL/catalog/test modifications in the checkout were left unstaged and excluded from this commit.
+
+## Follow-up refinement — Diff navigation buttons
+
+- Applied one scoped `.diff-nav-button` style to previous/next, regular delta-ID jumps, and unknown-delta choices. Active delta uses existing `aria-current="page"`; labels and click handlers remain unchanged. Global `.chip` tags remain untouched.
+- Fixture browser checks: at 1440×900, inspected Mocha and Latte; at 500×844, inspected both themes. Chrome DevTools capped the requested 390px width at 500px. Active delta stayed emphasized; hover used surface tokens, keyboard focus showed a 2px lavender outline, and previous/next disabled correctly at first/last delta. Clicked next, previous, and an unknown-ID choice; routes updated to the expected deltas.
+- Narrow-view concern: the app shell is wider than the 500px viewport (`.terminal` scroll width 787px), so the main pane requires horizontal scrolling. Left existing shell layout unchanged; navigation row itself fits in the pane.
+- Impeccable `detect --json` ran once on `diff.jsx` and `theme.css`; exited 1 with two warnings outside the changed rules: existing `.progress` `transition: width` at `theme.css:594` and `.note` side-tab border at `theme.css:837`. Left both unrelated styles untouched.
+- Fresh `npm run build` passed; `node --test test/*.test.mjs` passed 7/7. `git diff --check` reported no whitespace errors (Git emitted existing LF-to-CRLF working-copy warnings).
+- Live PostgreSQL remains unverified due to the recorded Windows Psycopg `ProactorEventLoop` issue; checks used fixture API data. Seven unrelated SQL/catalog/test files remain unstaged and excluded from the refinement commit.

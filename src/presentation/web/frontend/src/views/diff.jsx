@@ -107,7 +107,7 @@ export function DiffView({ id, mode, comparison, diff, busy = {}, onPickId, onMo
         <div className="note">
           <div>Unknown delta ID: {id}</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-            {ids.map((deltaId) => <button key={deltaId} type="button" className="chip" onClick={() => onPickId(deltaId)}>{deltaId}</button>)}
+            {ids.map((deltaId) => <button key={deltaId} type="button" className="diff-nav-button" onClick={() => onPickId(deltaId)}>{deltaId}</button>)}
           </div>
         </div>
       </div>
@@ -143,18 +143,17 @@ export function DiffView({ id, mode, comparison, diff, busy = {}, onPickId, onMo
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 11.5 }}>
         <span className="dim">jump:</span>
-        <button type="button" className="chip" disabled={!neighbours.previous} onClick={() => onPickId(neighbours.previous)}>← previous</button>
+        <button type="button" className="diff-nav-button" disabled={!neighbours.previous} onClick={() => onPickId(neighbours.previous)}>← previous</button>
         {diff.all_ids.map((deltaId) => (
           <button
             key={deltaId}
             type="button"
-            className="chip"
+            className="diff-nav-button"
             aria-current={deltaId === id ? 'page' : undefined}
             onClick={() => onPickId(deltaId)}
-            style={{ background: deltaId === id ? 'var(--mauve)' : 'var(--surface0)', color: deltaId === id ? 'var(--base)' : 'var(--subtext1)', fontWeight: deltaId === id ? 600 : 400 }}
           >{deltaId}</button>
         ))}
-        <button type="button" className="chip" disabled={!neighbours.next} onClick={() => onPickId(neighbours.next)}>next →</button>
+        <button type="button" className="diff-nav-button" disabled={!neighbours.next} onClick={() => onPickId(neighbours.next)}>next →</button>
       </div>
 
       {mode === 'side' && <SideBySideDiff diff={diff} comparison={comparison} />}
