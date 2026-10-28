@@ -11,9 +11,10 @@ import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = PROJECT_ROOT / "src"
-PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared", "web")
+PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared")
 CATALOG_ROOT = SOURCE_ROOT / "infrastructure" / "postgres" / "catalog"
-WEB_STATIC_ROOT = SOURCE_ROOT / "web" / "static"
+WEB_PACKAGE_ROOT = SOURCE_ROOT / "presentation" / "web"
+WEB_STATIC_ROOT = WEB_PACKAGE_ROOT / "static"
 SCRIPT = PROJECT_ROOT / "scripts" / "check_dist.py"
 SDIST_ROOT = "pgschemadiff-0.1.0"
 ENTRY_POINTS = (
@@ -35,6 +36,7 @@ def _package_files() -> dict[str, bytes]:
             for path in CATALOG_ROOT.rglob("*.sql")
         }
     )
+    files["presentation/web/py.typed"] = (WEB_PACKAGE_ROOT / "py.typed").read_bytes()
     files.update(
         {
             path.relative_to(SOURCE_ROOT).as_posix(): path.read_bytes()
@@ -162,17 +164,17 @@ def test_checker_rejects_web_frontend_sources(artifact: str, tmp_path: Path) -> 
     if artifact == "wheel":
         dist_dir = _make_dist(
             tmp_path / "dist",
-            wheel_extras={"web/frontend/package.json": b"{}"},
+            wheel_extras={"presentation/web/frontend/package.json": b"{}"},
         )
     else:
         dist_dir = _make_dist(
             tmp_path / "dist",
-            sdist_extras={"src/web/frontend/package.json": b"{}"},
+            sdist_extras={"src/presentation/web/frontend/package.json": b"{}"},
         )
     result = _run_checker(dist_dir)
 
     assert result.returncode != 0
-    assert "web/frontend/" in result.stdout + result.stderr
+    assert "presentation/web/frontend/" in result.stdout + result.stderr
 
 
 @pytest.mark.unit

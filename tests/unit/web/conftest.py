@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import pytest
 from starlette.testclient import TestClient
 
-from web.server import ServerConfig, create_app
+from presentation.web.server import ServerConfig, create_app
 
 if TYPE_CHECKING:
     from pathlib import Path

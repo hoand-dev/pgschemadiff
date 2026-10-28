@@ -4,7 +4,7 @@
 
 **Goal:** `pgsd web` serves, on `127.0.0.1`, a browser UI that reproduces `docs/ui-design/reference/` (terminal chrome included) and drives real databases through the same use cases as the TUI.
 
-**Architecture:** Two Textual-free shared modules are extracted from the TUI first (`presentation/viewdata.py`, `presentation/workflow.py`) so TUI and web cannot drift. A new top-level package `src/web/` holds a Starlette app (security middleware, JSON API, SSE apply stream) plus the built frontend in `src/web/static/`. The frontend is the reference JSX ported into `src/web/frontend/` and bundled once with esbuild; the bundle is committed, so the wheel needs no Node.
+**Architecture:** Two Textual-free shared modules are extracted from the TUI first (`presentation/viewdata.py`, `presentation/workflow.py`) so TUI and web cannot drift. The `presentation.web` adapter lives under `src/presentation/web/` and holds a Starlette app (security middleware, JSON API, SSE apply stream) plus the built frontend in `src/presentation/web/static/`. The frontend is the reference JSX ported into `src/presentation/web/frontend/` and bundled once with esbuild; the bundle is committed, so the wheel needs no Node.
 
 **Tech Stack:** Python 3.13, Starlette, uvicorn, httpx (tests), pytest + syrupy, React 18.3.1, esbuild 0.24.0, JetBrains Mono (self-hosted woff2).
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Layout is flat (ADR-0013): layer packages are top-level (`domain`, `application`, `infrastructure`, `presentation`, `shared`); the new package is `web` in `src/web/`.
+- Layout keeps layer packages top-level (ADR-0013); web adapter is nested as `presentation.web`, not a sixth root package.
 - Server binds `127.0.0.1` only. No `--host` option.
 - `[web]` extra = `starlette`, `uvicorn`. `dev` extra adds `starlette`, `uvicorn`, `httpx`.
 - `pgsd web` without the extra: exit code 2, stderr hint `pip install 'pgschemadiff[web]'`.
@@ -21,7 +21,7 @@
 - Panels without a data source stay hidden (`docs/ui-design.md` §10); `capabilities` flags are all `false`.
 - `:` commands only navigate; nothing writes to a database without the button + confirmation modal.
 - React `18.3.1`, react-dom `18.3.1`, esbuild `0.24.0`, exact pins, `package-lock.json` committed.
-- `src/web/frontend/` is never shipped; `src/web/static/` always is.
+- `src/presentation/web/frontend/` is never shipped; `src/presentation/web/static/` always is.
 - TUI tests keep their assertions. Only `monkeypatch` targets that move to `workflow.py` may change.
 - Every task ends with: `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/ tests/`, `uv run lint-imports`, targeted `pytest`. Final task runs the full unit suite.
 - Commit after each task (message style `feat(web): …`, `refactor(tui): …`, ends with the repo's `Co-Authored-By` line). Never commit `src/presentation/report/html.py` or its snapshot unless the task touches them (they may hold the owner's unrelated work in progress).
@@ -35,15 +35,15 @@
 | `src/presentation/tui/**` | Delegate to the two modules above | 1, 2 |
 | `pyproject.toml`, `scripts/check_dist.py`, `.github/workflows/ci.yml` | Extra, packaging, linters, CI | 3, 8 |
 | `src/presentation/cli/commands/web.py`, `src/presentation/cli/main.py` | `pgsd web` command | 3 |
-| `src/web/__init__.py`, `py.typed` | Package | 3 |
-| `src/web/server.py` | `create_app`, security middleware, static + SPA fallback | 4 |
-| `src/web/launch.py` | Token, socket, uvicorn, browser | 4 |
-| `src/web/session.py` | `WebSession` state + exclusivity | 5 |
-| `src/web/serialize.py` | JSON view models | 5 |
-| `src/web/api.py` | Non-apply endpoints | 6 |
-| `src/web/runs.py` | Apply run registry, SSE | 7 |
-| `src/web/frontend/**` | JSX sources, build | 8–11 |
-| `src/web/static/**` | Built assets (committed) | 8–11 |
+| `src/presentation/web/__init__.py`, `py.typed` | Package | 3 |
+| `src/presentation/web/server.py` | `create_app`, security middleware, static + SPA fallback | 4 |
+| `src/presentation/web/launch.py` | Token, socket, uvicorn, browser | 4 |
+| `src/presentation/web/session.py` | `WebSession` state + exclusivity | 5 |
+| `src/presentation/web/serialize.py` | JSON view models | 5 |
+| `src/presentation/web/api.py` | Non-apply endpoints | 6 |
+| `src/presentation/web/runs.py` | Apply run registry, SSE | 7 |
+| `src/presentation/web/frontend/**` | JSX sources, build | 8–11 |
+| `src/presentation/web/static/**` | Built assets (committed) | 8–11 |
 | `tests/unit/presentation/test_viewdata.py`, `test_workflow.py` | Unit | 1, 2 |
 | `tests/unit/web/**` | Unit | 3–7 |
 | `tests/integration/test_web_flow.py` | PG18 end-to-end | 12 |
@@ -235,7 +235,7 @@ The source-state strings for `source_check_status` are the ones in `PgsdApp.on_a
 **Files:**
 - Modify: `pyproject.toml`
 - Modify: `scripts/check_dist.py`, `tests/unit/test_check_dist.py`
-- Create: `src/web/__init__.py` (docstring only), `src/web/py.typed`, `src/web/launch.py` (stub `run()` raising `NotImplementedError` until Task 4)
+- Create: `src/presentation/web/__init__.py` (docstring only), `src/presentation/web/py.typed`, `src/presentation/web/launch.py` (stub `run()` raising `NotImplementedError` until Task 4)
 - Create: `src/presentation/cli/commands/web.py`
 - Modify: `src/presentation/cli/main.py`
 - Test: `tests/unit/presentation/cli/test_web_command.py`, `tests/unit/test_check_dist.py`
@@ -248,33 +248,40 @@ web = ["starlette>=0.41", "uvicorn>=0.32"]
 dev = [ ...existing..., "starlette>=0.41", "uvicorn>=0.32", "httpx>=0.27" ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/application", "src/domain", "src/infrastructure", "src/presentation", "src/shared", "src/web"]
-exclude = ["src/web/frontend"]
+packages = ["src/application", "src/domain", "src/infrastructure", "src/presentation", "src/shared"]
+exclude = ["src/presentation/web/frontend"]
 
 [tool.hatch.build.targets.sdist]
-include = [ ...existing..., "src/web" ]
-exclude = ["src/web/frontend"]
+include = [ ...existing... ]  # src/presentation already includes presentation.web
+exclude = ["src/presentation/web/frontend"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["application", "domain", "infrastructure", "presentation", "shared", "web"]
+known-first-party = ["application", "domain", "infrastructure", "presentation", "shared"]
 
 [tool.coverage.run]
-source = [ ...existing..., "src/web" ]
+source = [ ...existing... ]  # src/presentation already includes presentation.web
 
 [tool.importlinter]
-root_packages = ["application", "domain", "infrastructure", "presentation", "shared", "web"]
+root_packages = ["application", "domain", "infrastructure", "presentation", "shared"]
 
 [[tool.importlinter.contracts]]
 name = "Layers do not import the web adapter"
 type = "forbidden"
-source_modules = ["application", "domain", "infrastructure", "presentation", "shared"]
-forbidden_modules = ["web"]
-ignore_imports = ["presentation.cli.commands.web -> web.launch"]
+source_modules = [
+    "application", "domain", "infrastructure", "presentation.cli",
+    "presentation.tui", "presentation.workflow", "presentation.viewdata",
+    "presentation.composition", "presentation.timeouts",
+    "presentation.i18n_catalog", "presentation.i18n", "presentation.app",
+    "presentation.report", "presentation.screens", "presentation.widgets",
+    "shared",
+]
+forbidden_modules = ["presentation.web"]
+ignore_imports = ["presentation.cli.commands.web -> presentation.web.launch"]
 
 [[tool.importlinter.contracts]]
 name = "Web adapter stays out of TUI, CLI and infrastructure"
 type = "forbidden"
-source_modules = ["web"]
+source_modules = ["presentation.web"]
 forbidden_modules = ["textual", "presentation.tui", "presentation.cli", "infrastructure"]
 allow_indirect_imports = true
 
@@ -305,7 +312,7 @@ _INSTALL_HINT = "The web UI needs extra packages: pip install 'pgschemadiff[web]
 def launch(*, config_path: Path | None, port: int, open_browser: bool) -> None:
     """Start the web UI, or exit 2 when the optional web dependencies are missing."""
     try:
-        from web.launch import run
+        from presentation.web.launch import run
     except ModuleNotFoundError as error:
         if error.name in {"starlette", "uvicorn"}:
             typer.echo(_INSTALL_HINT, err=True)
@@ -327,11 +334,11 @@ def web_cmd(
     launch_web(config_path=config, port=port, open_browser=not no_open)
 ```
 
-`check_dist.py`: add `"web"` to `PACKAGES`; add `WEB_STATIC = SOURCE_ROOT / "web" / "static"` and require every file under it (relative to `SOURCE_ROOT`); in `_check_forbidden_files` add a violation for any member containing `web/frontend/`. Until Task 8 creates `static/`, `WEB_STATIC.rglob` simply yields nothing.
+`check_dist.py`: keep `PACKAGES` limited to root packages; add `WEB_STATIC = SOURCE_ROOT / "presentation" / "web" / "static"` and require every file under it (relative to `SOURCE_ROOT`); in `_check_forbidden_files` reject any member containing `presentation/web/frontend/`. Until Task 8 creates `static/`, `WEB_STATIC.rglob` simply yields nothing.
 
 - [ ] **Step 1: Tests first.**
-  - `test_web_command.py`: (a) monkeypatch `builtins.__import__` (or insert a meta-path finder) so `web.launch` raises `ModuleNotFoundError(name="starlette")` → `CliRunner().invoke(app, ["web"])` exits 2 and stderr contains `pgschemadiff[web]`; (b) monkeypatch `web.launch.run` with a recorder → `["web", "--port", "8123", "--no-open"]` calls it with `port=8123, open_browser=False, config_path=None`.
-  - `test_check_dist.py`: `("wheel", "web/frontend/package.json")` and the sdist equivalent are rejected.
+  - `test_web_command.py`: (a) monkeypatch `builtins.__import__` (or insert a meta-path finder) so `presentation.web.launch` raises `ModuleNotFoundError(name="starlette")` → `CliRunner().invoke(app, ["web"])` exits 2 and stderr contains `pgschemadiff[web]`; (b) monkeypatch `presentation.web.launch.run` with a recorder → `["web", "--port", "8123", "--no-open"]` calls it with `port=8123, open_browser=False, config_path=None`.
+  - `test_check_dist.py`: `("wheel", "presentation/web/frontend/package.json")` and the sdist equivalent are rejected.
 - [ ] **Step 2: Run** — fail.
 - [ ] **Step 3: Implement**, `uv sync --extra dev`.
 - [ ] **Step 4: Run** the two test files + `uv run lint-imports` (now 7 contracts, all KEPT).
@@ -342,14 +349,14 @@ def web_cmd(
 ### Task 4: Server core — security middleware, static, SPA fallback, launch
 
 **Files:**
-- Create: `src/web/server.py`
-- Modify: `src/web/launch.py`
+- Create: `src/presentation/web/server.py`
+- Modify: `src/presentation/web/launch.py`
 - Test: `tests/unit/web/__init__.py`, `tests/unit/web/conftest.py`, `tests/unit/web/test_security.py`, `tests/unit/web/test_launch.py`
 
 **Interfaces — Produces:**
 
 ```python
-# src/web/server.py
+# src/presentation/web/server.py
 COOKIE_NAME = "pgsd_session"
 
 @dataclass(frozen=True)
@@ -437,13 +444,13 @@ def run(*, config_path: Path | None, port: int, open_browser: bool) -> None:
 ### Task 5: `WebSession` and JSON view models
 
 **Files:**
-- Create: `src/web/session.py`, `src/web/serialize.py`
+- Create: `src/presentation/web/session.py`, `src/presentation/web/serialize.py`
 - Test: `tests/unit/web/test_session.py`, `tests/unit/web/test_serialize.py` (+ syrupy snapshots)
 
 **Interfaces — Produces:**
 
 ```python
-# src/web/session.py
+# src/presentation/web/session.py
 class Busy(Exception):
     """Raised when an operation of the same kind (or an apply) is running."""
 
@@ -469,7 +476,7 @@ class WebSession:
 ```
 
 ```python
-# src/web/serialize.py  (all return plain dict/list/str/int/bool/None)
+# src/presentation/web/serialize.py  (all return plain dict/list/str/int/bool/None)
 def connection_json(info: ConnectionInfo) -> dict[str, object]   # host, port, database, user, display — never password/dsn
 def profiles_json(session: WebSession, config_path: Path) -> dict[str, object]
     # {"config_path": str, "selected": name|None, "profiles": [{name, source, target, schemas, mode, ignore_patterns}]}
@@ -512,14 +519,14 @@ The tree uses `viewdata.snapshot_objects`, `status_by_ref`, `object_key` (sort) 
 ### Task 6: API endpoints (everything except apply execution)
 
 **Files:**
-- Create: `src/web/api.py`
-- Modify: `src/web/launch.py` (use `build_app`)
+- Create: `src/presentation/web/api.py`
+- Modify: `src/presentation/web/launch.py` (use `build_app`)
 - Test: `tests/unit/web/test_api.py`
 
 **Interfaces — Produces:**
 
 ```python
-# src/web/api.py
+# src/presentation/web/api.py
 @dataclass
 class WebContext:
     deps: TuiDependencies
@@ -559,14 +566,14 @@ Request bodies: parse with `await request.json()`; non-object or wrong field typ
 ### Task 7: Apply runs and SSE
 
 **Files:**
-- Create: `src/web/runs.py`
-- Modify: `src/web/api.py` (apply routes, lifespan shutdown)
+- Create: `src/presentation/web/runs.py`
+- Modify: `src/presentation/web/api.py` (apply routes, lifespan shutdown)
 - Test: `tests/unit/web/test_runs.py`, `tests/unit/web/test_api_apply.py`
 
 **Interfaces — Produces:**
 
 ```python
-# src/web/runs.py
+# src/presentation/web/runs.py
 TERMINAL = "done"
 
 @dataclass
@@ -671,10 +678,10 @@ Routes:
 ### Task 8: Frontend toolchain and static shell
 
 **Files:**
-- Create: `src/web/frontend/package.json`, `package-lock.json`, `build.mjs`, `.gitignore` (`node_modules/`)
-- Create: `src/web/frontend/src/main.jsx`, `api.js`, `router.js`, `theme.css` (copied verbatim from `docs/ui-design/reference/theme.css`)
-- Create: `src/web/static/index.html`, `src/web/static/fonts.css`, `src/web/static/fonts/JetBrainsMono-{Regular,Medium,SemiBold,Bold}.woff2`, `src/web/static/fonts/OFL.txt`
-- Build output (committed): `src/web/static/app.js`, `src/web/static/theme.css`
+- Create: `src/presentation/web/frontend/package.json`, `package-lock.json`, `build.mjs`, `.gitignore` (`node_modules/`)
+- Create: `src/presentation/web/frontend/src/main.jsx`, `api.js`, `router.js`, `theme.css` (copied verbatim from `docs/ui-design/reference/theme.css`)
+- Create: `src/presentation/web/static/index.html`, `src/presentation/web/static/fonts.css`, `src/presentation/web/static/fonts/JetBrainsMono-{Regular,Medium,SemiBold,Bold}.woff2`, `src/presentation/web/static/fonts/OFL.txt`
+- Build output (committed): `src/presentation/web/static/app.js`, `src/presentation/web/static/theme.css`
 - Modify: `.github/workflows/ci.yml` (new job `frontend-build`)
 - Modify: `scripts/check_dist.py` already requires every file in `static/` (Task 3) — verify with a local `uv build`.
 
@@ -807,17 +814,17 @@ CI job (append to `ci.yml`):
         with:
           node-version: "22"
       - run: npm ci
-        working-directory: src/web/frontend
+        working-directory: src/presentation/web/frontend
       - run: npm run build
-        working-directory: src/web/frontend
-      - run: git diff --exit-code -- src/web/static
+        working-directory: src/presentation/web/frontend
+      - run: git diff --exit-code -- src/presentation/web/static
 ```
 
 Fonts: download JetBrains Mono 2.304 from the official GitHub release (`https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip`), take `fonts/webfonts/JetBrainsMono-{Regular,Medium,SemiBold,Bold}.woff2` and `OFL.txt`. **Ask the owner before downloading** (state file, source, size); unzip into a fresh scratch directory, copy only those five files.
 
-- [ ] **Step 1:** create files; `npm install` in `src/web/frontend` (commits `package-lock.json`); `npm run build`.
+- [ ] **Step 1:** create files; `npm install` in `src/presentation/web/frontend` (commits `package-lock.json`); `npm run build`.
 - [ ] **Step 2:** add a test to `tests/unit/web/test_security.py`: with the real `static_dir`, authed `GET /static/app.js` → 200 `application/javascript`; `GET /static/fonts/JetBrainsMono-Regular.woff2` → 200.
-- [ ] **Step 3:** `uv build -o <scratch>/dist && uv run python scripts/check_dist.py <scratch>/dist` → passes and the wheel has `web/static/app.js` but no `web/frontend/`.
+- [ ] **Step 3:** `uv build -o <scratch>/dist && uv run python scripts/check_dist.py <scratch>/dist` → passes and the wheel has `presentation/web/static/app.js` but no `presentation/web/frontend/`.
 - [ ] **Step 4:** run `uv run pgsd web --no-open` against a local profile, open the printed URL in the browser pane: shell renders, no console errors, no external network requests.
 - [ ] **Step 5: Gate + commit** `feat(web): frontend toolchain, static shell, self-hosted font`.
 
@@ -826,9 +833,9 @@ Fonts: download JetBrains Mono 2.304 from the official GitHub release (`https://
 ### Task 9: Chrome, store, routing, command bar
 
 **Files:**
-- Create: `src/web/frontend/src/app.jsx`, `store.js`, `chrome.jsx`, `modals.jsx`
-- Modify: `src/web/frontend/src/main.jsx`
-- Rebuild: `src/web/static/app.js`
+- Create: `src/presentation/web/frontend/src/app.jsx`, `store.js`, `chrome.jsx`, `modals.jsx`
+- Modify: `src/presentation/web/frontend/src/main.jsx`
+- Rebuild: `src/presentation/web/static/app.js`
 
 **Port rules (apply to every JSX file ported from the reference):**
 1. Copy the reference component verbatim, then add ES imports (`import { useState, useEffect, useMemo, useRef } from 'react'`) and `export` the components used elsewhere.
@@ -886,7 +893,7 @@ and an `actions(dispatch)` helper with one async function per API call (`loadPro
 ### Task 10: Connection, Overview, Diff views
 
 **Files:**
-- Create: `src/web/frontend/src/views/connection.jsx`, `overview.jsx`, `diff.jsx`
+- Create: `src/presentation/web/frontend/src/views/connection.jsx`, `overview.jsx`, `diff.jsx`
 - Rebuild `app.js`
 
 Source: `docs/ui-design/reference/views-a.jsx`. Field mapping (left = reference, right = data):
@@ -935,7 +942,7 @@ Source: `docs/ui-design/reference/views-a.jsx`. Field mapping (left = reference,
 ### Task 11: Migration, Apply, History, Settings views
 
 **Files:**
-- Create: `src/web/frontend/src/views/migration.jsx`, `apply.jsx`, `history.jsx`, `settings.jsx`
+- Create: `src/presentation/web/frontend/src/views/migration.jsx`, `apply.jsx`, `history.jsx`, `settings.jsx`
 - Rebuild `app.js`
 
 Source: `docs/ui-design/reference/views-b.jsx`.
@@ -1004,5 +1011,5 @@ Mark `@pytest.mark.integration`.
 
 - [ ] **Step 1:** write docs.
 - [ ] **Step 2:** visual check: `pgsd web` on a real database next to `docs/ui-design/reference/pgschemadiff.html`, all seven views, Mocha and Latte; record differences that remain (and why) in `REVIEW.md`.
-- [ ] **Step 3: Full gate** — `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/ tests/`, `uv run lint-imports` (7 contracts KEPT), `uv run pytest -m "not integration and not benchmark" -q`, `uv run pytest tests/integration --collect-only -q`, `npm ci && npm run build && git diff --exit-code -- src/web/static` in `src/web/frontend`, `uv build` + `scripts/check_dist.py`. Paste the tails in the report.
+- [ ] **Step 3: Full gate** — `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src/ tests/`, `uv run lint-imports` (7 contracts KEPT), `uv run pytest -m "not integration and not benchmark" -q`, `uv run pytest tests/integration --collect-only -q`, `npm ci && npm run build && git diff --exit-code -- src/presentation/web/static` in `src/presentation/web/frontend`, `uv build` + `scripts/check_dist.py`. Paste the tails in the report.
 - [ ] **Step 4: Commit** `docs: P6-WEB-01 web UI guide, ui-design web section, Phase 6 tracking`.

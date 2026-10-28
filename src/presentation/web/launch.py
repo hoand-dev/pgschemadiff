@@ -11,7 +11,7 @@ import typer
 import uvicorn
 
 from presentation.composition import create_tui_dependencies
-from web.server import ServerConfig, create_app
+from presentation.web.server import ServerConfig, create_app
 
 if TYPE_CHECKING:
     from pathlib import Path

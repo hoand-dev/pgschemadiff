@@ -40,9 +40,10 @@ design).
 
 ## 1. Architecture and components
 
-The web adapter is its own top-level package `web` in `src/web/`, a peer of
-the layer packages (`src/domain/`, `src/presentation/`, … — flat layout,
-ADR-0013). Shared, Textual-free presentation code stays in `presentation`.
+The web adapter is the `presentation.web` package in `src/presentation/web/`,
+nested under the existing presentation layer. Layer packages remain top-level
+(`src/domain/`, `src/presentation/`, … — flat layout, ADR-0013). Shared,
+Textual-free presentation code stays alongside it in `presentation`.
 
 ```
 src/presentation/
@@ -50,9 +51,9 @@ src/presentation/
                    used by TUI and web
   viewdata.py      NEW — pure display helpers extracted from tui/ (object
                    names, snapshot lookup, inline changes, tree rows, counts)
-  cli/commands/web.py   NEW — `pgsd web`; the only module outside `web`
-                   that imports `web`
-src/web/                 top-level package `web` (shipped in the wheel)
+  cli/commands/web.py   NEW — `pgsd web`; the only module outside
+                    `presentation.web` that imports it
+  web/            package `presentation.web` (shipped in the wheel)
   __init__.py, py.typed
   launch.py      token, free port, uvicorn on 127.0.0.1, open browser
   server.py      Starlette app: routes, security middleware, static, SPA
@@ -78,26 +79,23 @@ src/web/                 top-level package `web` (shipped in the wheel)
   `pip install 'pgschemadiff[web]'`. `httpx` is added to `dev` for
   `starlette.testclient`; `dev` also pulls `starlette` and `uvicorn` so CI
   type-checks and tests `web`.
-- Packaging (hatch): `src/web` is added to the wheel `packages` and the
-  sdist `include` lists next to the five layers; both exclude
-  `src/web/frontend/`. So `node_modules/` and JSX never ship; `static/`
-  does. `scripts/check_dist.py` adds `web` to `PACKAGES`, requires the
-  `web/static/` files and forbids any `web/frontend/` entry.
-- Tooling: `web` joins ruff `known-first-party` and coverage `source`; mypy
-  already covers `src/`.
-- Import-linter: `web` joins `root_packages`, plus three contracts:
-  1. `domain`, `application`, `infrastructure`, `presentation`, `shared`
-     must not import `web`, except
-     `presentation.cli.commands.web -> web.launch` (`ignore_imports`).
-  2. `web` must not import `textual`, `presentation.tui`,
+- Packaging (hatch): `src/presentation` already includes `presentation.web`;
+  both wheel and sdist exclude `src/presentation/web/frontend/`. So
+  `node_modules/` and JSX never ship; `static/` does. `scripts/check_dist.py`
+  checks `presentation/web/` files and forbids any
+  `presentation/web/frontend/` entry.
+- Tooling: no extra root package is needed; mypy already covers `src/`.
+- Import-linter: `presentation.web` stays within the adapter boundary:
+  1. Other layers and presentation modules must not import `presentation.web`,
+     except `presentation.cli.commands.web -> presentation.web.launch`
+     (`ignore_imports`).
+  2. `presentation.web` must not import `textual`, `presentation.tui`,
      `presentation.cli`, or `infrastructure` directly
      (`allow_indirect_imports = true`, since `composition.py` legitimately
      reaches infrastructure).
   3. `presentation.tui` must not import `starlette`, `uvicorn`.
   `workflow.py` and `viewdata.py` import neither Textual nor Starlette.
-- Name risk: like the layer names (ADR-0013), `web` is a generic top-level
-  name that could collide in `site-packages` (e.g. web.py ships `web`).
-  Covered by the same pre-publish check as ADR-0013.
+- Nesting under `presentation` avoids exposing a generic `web` root package.
 - State lives in the server process. Stopping the server drops it, as with
   the TUI. Migration history is always read from the target database.
 
@@ -167,18 +165,18 @@ Rules:
 
 ### Sources and build
 
-- `src/web/frontend/` holds the JSX ported from `chrome.jsx`, `views-a.jsx`,
+- `src/presentation/web/frontend/` holds the JSX ported from `chrome.jsx`, `views-a.jsx`,
   `views-b.jsx`, `app.jsx`, keeping component names and DOM structure.
   `theme.css` is copied verbatim, including the button/toggle fixes from the
   design chat.
-- `src/web/frontend/package.json` pins `react@18.3.1`, `react-dom@18.3.1` and
+- `src/presentation/web/frontend/package.json` pins `react@18.3.1`, `react-dom@18.3.1` and
   `esbuild`. `npm run build` produces a single minified production bundle
-  `src/web/static/app.js`. Babel standalone and
+  `src/presentation/web/static/app.js`. Babel standalone and
   unpkg are not used.
 - `static/app.js` is committed. The wheel and Python CI need no Node. A CI
-  job rebuilds and runs `git diff --exit-code` on `src/web/static/` so a source
+  job rebuilds and runs `git diff --exit-code` on `src/presentation/web/static/` so a source
   change without a rebuild fails.
-- JetBrains Mono (OFL) is self-hosted as `woff2` in `src/web/static/fonts/` with its
+- JetBrains Mono (OFL) is self-hosted as `woff2` in `src/presentation/web/static/fonts/` with its
   license file. No Google Fonts request; the UI works with no internet
   access.
 - Package data: see Packaging in section 1.

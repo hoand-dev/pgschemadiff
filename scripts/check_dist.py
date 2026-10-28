@@ -10,10 +10,11 @@ from pathlib import Path, PurePosixPath
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = PROJECT_ROOT / "src"
-PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared", "web")
+PACKAGES = ("application", "domain", "infrastructure", "presentation", "shared")
 CATALOG_ROOT = SOURCE_ROOT / "infrastructure" / "postgres" / "catalog"
 TUI_ROOT = SOURCE_ROOT / "presentation" / "tui"
-WEB_STATIC = SOURCE_ROOT / "web" / "static"
+WEB_PACKAGE_ROOT = SOURCE_ROOT / "presentation" / "web"
+WEB_STATIC = WEB_PACKAGE_ROOT / "static"
 CONSOLE_SCRIPTS = ("pgsd", "pgschemadiff")
 
 
@@ -29,6 +30,7 @@ def _required_package_files() -> set[str]:
         path.relative_to(SOURCE_ROOT).as_posix() for path in WEB_STATIC.rglob("*") if path.is_file()
     )
     files.update(f"{package}/py.typed" for package in PACKAGES)
+    files.add("presentation/web/py.typed")
     return files
 
 
