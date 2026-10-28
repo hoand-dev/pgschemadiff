@@ -47,13 +47,13 @@ export function actions(dispatch) {
     selected: data.profiles.find((profile) => profile.name === data.selected) || null,
     configPath: data.config_path,
   });
-  const attachRunStream = (runId, reset = false) => {
+  const attachRunStream = (runId, reset = false, initialRun = null) => {
     if (!runId || (streamedRunId === runId && !reset)) return;
     const changedRun = streamedRunId !== runId;
     closeRunStream?.();
     streamedRunId = runId;
     if (reset || changedRun) set({ runEvents: [] });
-    const run = { run_id: runId, finished: false };
+    const run = initialRun || { run_id: runId, finished: false };
     set({ run });
     closeRunStream = streamRun(runId, (payload) => {
       dispatch({ type: 'event', payload: { ...payload, receivedAt: Date.now() } });
@@ -80,7 +80,7 @@ export function actions(dispatch) {
       api.post(`/profiles/${encodeURIComponent(name)}/test`, {})),
     compare: () => request('compare', async () => {
       const data = await api.post('/compare', {});
-      set({ comparison: data, diff: null });
+      set({ comparison: data, diff: null, migration: null, bundle: null });
       return data;
     }),
     loadComparison: () => request('comparison', async () => {
@@ -95,12 +95,12 @@ export function actions(dispatch) {
     }),
     generate: (maxRisk) => request('generate', async () => {
       const data = await api.post('/migration', { max_risk: maxRisk });
-      set({ migration: data, bundle: null });
+      set({ migration: data, bundle: null, diff: null });
       return data;
     }),
     writeBundle: (dir) => request('writeBundle', async () => {
       const data = await api.post('/migration/write', { output_dir: dir });
-      set({ migration: data });
+      set({ migration: data, bundle: null });
       return data;
     }),
     loadBundle: (path) => request('loadBundle', async () => {
@@ -113,7 +113,16 @@ export function actions(dispatch) {
       attachRunStream(data.run_id, true);
       return data;
     }),
-    streamRun: (id) => attachRunStream(id),
+    streamRun: (id) => request('run', async () => {
+      if (streamedRunId === id) return null;
+      closeRunStream?.();
+      closeRunStream = null;
+      streamedRunId = null;
+      set({ run: null, runEvents: [] });
+      const run = await api.get(`/apply/${encodeURIComponent(id)}`);
+      attachRunStream(id, false, run);
+      return run;
+    }),
     cancelRun: (id) => request('cancelRun', () =>
       api.post(`/apply/${encodeURIComponent(id)}/cancel`, {})),
     loadHistory: () => request('history', async () => {

@@ -22,22 +22,22 @@ export function ApplyView({ routeId, migration, bundle, selected, settings, run,
   const start = (dryRun, approved = false) => onStartApply({ dry_run: dryRun, approve_destructive: approved, lock_timeout_ms: Number(lockTimeout), statement_timeout_ms: Number(statementTimeout) });
   return <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
     <div className="section-h"><h2>Apply migration</h2>{run?.run_id && <span className="crumb">run {run.run_id}</span>}</div>
-    {!bundle ? <div className="note">Save a bundle in Migration before applying.</div> : <>
+    {bundle && <>
       <div className="panel"><div className="panel-title">Validated bundle</div><div style={{ padding: 10 }}>{bundle.id} · {bundle.slug} · {bundle.overall_max_risk || '—'} · {units.length} units</div></div>
       <div className="panel"><div className="panel-title">Options</div><div style={{ padding: 10, display: 'flex', gap: 12 }}>
         <label>lock timeout (ms) <input type="number" min="0" value={lockTimeout} onChange={(e) => setLockTimeout(e.target.value)} /></label>
         <label>statement timeout (ms) <input type="number" min="0" value={statementTimeout} onChange={(e) => setStatementTimeout(e.target.value)} /></label>
-        <button className="btn" type="button" disabled={busy.apply} onClick={() => start(true)}>dry run</button>
-        <button className="btn danger" type="button" disabled={busy.apply || bundle.has_blocked} onClick={() => setConfirm(true)}>apply now</button>
-        {run?.run_id && !run.finished && <button className="btn" type="button" onClick={() => { if (window.confirm('Cancel this migration run?')) onCancelRun(run.run_id); }}>cancel run</button>}
+        <button className="btn" type="button" disabled={busy.apply || (run && !run.finished)} onClick={() => start(true)}>dry run</button>
+        <button className="btn danger" type="button" disabled={busy.apply || (run && !run.finished) || bundle.has_blocked} onClick={() => setConfirm(true)}>apply now</button>
       </div></div>
       <div className="panel"><div className="panel-title">Pre-flight</div><div style={{ padding: 10 }}>✓ bundle validated{statusEvent && ` · ${statusEvent.message}`} · {bundle.has_blocked ? '✗ BLOCKED units present' : '✓ no BLOCKED units'}</div></div>
-      {run && <><div className="panel"><div className="panel-title">Progress · {finished}/{unitCount} units</div><div style={{ padding: 10 }}>{units.map((unit) => {
+    </>}
+    {!bundle && !routeId && <div className="note">Save a bundle in Migration before applying.</div>}
+    {run && <><div className="panel"><div className="panel-title">Progress · {finished}/{unitCount} units</div><div style={{ padding: 10 }}>{units.map((unit) => {
         const events = runEvents.filter((event) => event.unit_index === unit.index && ['UnitStarted', 'UnitFinished', 'UnitFailed'].includes(event.type));
         return <div key={unit.index}>Unit {unit.index}: {events.at(-1)?.type || 'pending'} {events.at(-1)?.error_class || ''} {events.at(-1)?.sqlstate || ''}</div>;
-      })}{terminal && <div className={`note ${terminal.status === 'applied' || terminal.status === 'dry-run-passed' ? 'ok' : 'err'}`}>{terminal.message || `Run ${terminal.status}.`}</div>}</div></div>
+      })}{!units.length && !run.finished && <div className="dim">Waiting for replayed run events…</div>}{terminal && <div className={`note ${terminal.status === 'applied' || terminal.status === 'dry-run-passed' ? 'ok' : 'err'}`}>{terminal.message || `Run ${terminal.status}.`}</div>}{run.run_id && !run.finished && <button className="btn" type="button" disabled={busy.cancelRun} onClick={() => { if (window.confirm('Cancel this migration run?')) onCancelRun(run.run_id); }}>cancel run</button>}</div></div>
         <div className="panel"><div className="panel-title">Live log</div><div className="sql" style={{ maxHeight: 240, overflow: 'auto' }}>{runEvents.map((event, i) => <div className={`diff-line ${event.type === 'done' ? (event.status === 'applied' || event.status === 'dry-run-passed' ? 'add' : 'del') : ''}`} key={`${i}-${event.type}`}>{time(event.receivedAt || Date.now())} {event.type} {eventDetails(event)} {event.message || event.status || ''}</div>)}</div></div></>}
-    </>}
-    {confirm && <ConfirmApplyModal bundle={bundle} target={selected?.target} onClose={() => setConfirm(false)} onConfirm={(approved) => { setConfirm(false); start(false, approved); }} />}
+    {confirm && bundle && <ConfirmApplyModal bundle={bundle} target={selected?.target} onClose={() => setConfirm(false)} onConfirm={(approved) => { setConfirm(false); start(false, approved); }} />}
   </div>;
 }
