@@ -1,0 +1,118 @@
+import { api, streamRun } from './api.js';
+
+export const initialState = {
+  profiles: null, selected: null, configPath: '',
+  comparison: null, diff: null, migration: null, bundle: null,
+  run: null, runEvents: [], history: null, settings: null,
+  busy: {}, status: '', error: '',
+};
+
+export function reducer(state, action) {
+  switch (action.type) {
+    case 'set': return { ...state, ...action.patch };
+    case 'busy': return { ...state, busy: { ...state.busy, [action.key]: action.on } };
+    case 'event': return { ...state, runEvents: [...state.runEvents, action.payload] };
+    case 'profileChanged': return {
+      ...state,
+      comparison: null,
+      diff: null,
+      migration: null,
+      bundle: null,
+      run: null,
+      runEvents: [],
+      history: null,
+    };
+    default: return state;
+  }
+}
+
+export function actions(dispatch) {
+  const set = (patch) => dispatch({ type: 'set', patch });
+  const request = async (key, operation) => {
+    dispatch({ type: 'busy', key, on: true });
+    set({ error: '' });
+    try {
+      return await operation();
+    } catch (error) {
+      set({ error: error?.message || String(error) });
+      return null;
+    } finally {
+      dispatch({ type: 'busy', key, on: false });
+    }
+  };
+  const saveProfiles = (data) => set({
+    profiles: data.profiles,
+    selected: data.profiles.find((profile) => profile.name === data.selected) || null,
+    configPath: data.config_path,
+  });
+
+  return {
+    loadProfiles: () => request('profiles', async () => {
+      const data = await api.get('/profiles');
+      saveProfiles(data);
+      return data;
+    }),
+    selectProfile: (name) => request('profile', async () => {
+      const data = await api.post(`/profiles/${encodeURIComponent(name)}/select`, {});
+      dispatch({ type: 'profileChanged' });
+      saveProfiles(data);
+      return data;
+    }),
+    testProfile: (name) => request('testProfile', () =>
+      api.post(`/profiles/${encodeURIComponent(name)}/test`, {})),
+    compare: () => request('compare', async () => {
+      const data = await api.post('/compare', {});
+      set({ comparison: data, diff: null });
+      return data;
+    }),
+    loadComparison: () => request('comparison', async () => {
+      const data = await api.get('/comparison');
+      set({ comparison: data, diff: null });
+      return data;
+    }),
+    loadDiff: (id) => request('diff', async () => {
+      const data = await api.get(`/diff/${encodeURIComponent(id)}`);
+      set({ diff: data });
+      return data;
+    }),
+    generate: (maxRisk) => request('generate', async () => {
+      const data = await api.post('/migration', { max_risk: maxRisk });
+      set({ migration: data, bundle: null });
+      return data;
+    }),
+    writeBundle: (dir) => request('writeBundle', async () => {
+      const data = await api.post('/migration/write', { output_dir: dir });
+      set({ migration: data });
+      return data;
+    }),
+    loadBundle: (path) => request('loadBundle', async () => {
+      const data = await api.post('/apply/bundle', path ? { path } : {});
+      set({ bundle: data });
+      return data;
+    }),
+    startApply: (opts = {}) => request('apply', async () => {
+      const data = await api.post('/apply', opts);
+      const run = { run_id: data.run_id, finished: false };
+      set({ run, runEvents: [] });
+      streamRun(data.run_id, (payload) => {
+        dispatch({ type: 'event', payload });
+        if (payload.type === 'done') {
+          set({ run: { ...run, finished: true, result: payload.result || null } });
+        }
+      });
+      return data;
+    }),
+    cancelRun: (id) => request('cancelRun', () =>
+      api.post(`/apply/${encodeURIComponent(id)}/cancel`, {})),
+    loadHistory: () => request('history', async () => {
+      const data = await api.get('/history');
+      set({ history: data });
+      return data;
+    }),
+    loadSettings: () => request('settings', async () => {
+      const data = await api.get('/settings');
+      set({ settings: data, configPath: data.config_path });
+      return data;
+    }),
+  };
+}

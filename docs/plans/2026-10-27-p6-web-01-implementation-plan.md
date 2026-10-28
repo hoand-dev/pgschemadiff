@@ -884,9 +884,9 @@ and an `actions(dispatch)` helper with one async function per API call (`loadPro
 - `AiModal` and `onAi` props removed (capability `ai_review` false).
 - On mount: `loadProfiles`, `loadComparison`, `loadSettings`.
 
-- [ ] **Step 1:** port; `npm run build`.
-- [ ] **Step 2:** run `pgsd web` on a local profile; in the browser pane check: chords `gc go gd gm ga gh gs`, `gT`, `:diff <name>`, `?`, `Esc`; Back/Forward follow navigation; reload on `/diff/<id>?mode=tree` restores view and mode; no console errors.
-- [ ] **Step 3: Gate + commit** `feat(web): app chrome, routing, store and command bar`.
+- [x] **Step 1:** port; `npm run build`.
+- [x] **Step 2:** run `pgsd web` on a local profile; in the browser pane check: chords `gc go gd gm ga gh gs`, `gT`, `:diff <name>`, `?`, `Esc`; Back/Forward follow navigation; reload on `/diff/<id>?mode=tree` restores view and mode; no console errors. Successful `:diff` navigation could not be verified because live comparison failed on the Windows Psycopg ProactorEventLoop incompatibility; see `task-9-report.md`.
+- [x] **Step 3: Gate + commit** `feat(web): app chrome, routing, store and command bar`.
 
 ---
 
