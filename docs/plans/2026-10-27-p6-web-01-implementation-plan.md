@@ -822,11 +822,11 @@ CI job (append to `ci.yml`):
 
 Fonts: download JetBrains Mono 2.304 from the official GitHub release (`https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip`), take `fonts/webfonts/JetBrainsMono-{Regular,Medium,SemiBold,Bold}.woff2` and `OFL.txt`. **Ask the owner before downloading** (state file, source, size); unzip into a fresh scratch directory, copy only those five files.
 
-- [ ] **Step 1:** create files; `npm install` in `src/presentation/web/frontend` (commits `package-lock.json`); `npm run build`.
-- [ ] **Step 2:** add a test to `tests/unit/web/test_security.py`: with the real `static_dir`, authed `GET /static/app.js` → 200 `application/javascript`; `GET /static/fonts/JetBrainsMono-Regular.woff2` → 200.
-- [ ] **Step 3:** `uv build -o <scratch>/dist && uv run python scripts/check_dist.py <scratch>/dist` → passes and the wheel has `presentation/web/static/app.js` but no `presentation/web/frontend/`.
-- [ ] **Step 4:** run `uv run pgsd web --no-open` against a local profile, open the printed URL in the browser pane: shell renders, no console errors, no external network requests.
-- [ ] **Step 5: Gate + commit** `feat(web): frontend toolchain, static shell, self-hosted font`.
+- [x] **Step 1:** create files; `npm install` in `src/presentation/web/frontend` (commits `package-lock.json`); `npm run build`.
+- [x] **Step 2:** add a test to `tests/unit/web/test_security.py`: with the real `static_dir`, authed `GET /static/app.js` → 200 `application/javascript`; `GET /static/fonts/JetBrainsMono-Regular.woff2` → 200.
+- [x] **Step 3:** `uv build -o <scratch>/dist && uv run python scripts/check_dist.py <scratch>/dist` → passes and the wheel has `presentation/web/static/app.js` but no `presentation/web/frontend/`.
+- [x] **Step 4:** run `uv run pgsd web --no-open` against a local profile, open the printed URL in the browser pane: shell renders, no console errors, no external network requests.
+- [x] **Step 5: Gate + commit** `feat(web): frontend toolchain, static shell, self-hosted font`.
 
 ---
 

@@ -98,3 +98,16 @@ def test_security_and_api_cache_headers_are_present(authed_client: TestClient) -
     assert page.headers["x-content-type-options"] == "nosniff"
     assert page.headers["referrer-policy"] == "no-referrer"
     assert api.headers["cache-control"] == "no-store"
+
+
+def test_authenticated_real_static_assets_are_served() -> None:
+    app = create_app(ServerConfig(token="t", port=8000))
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        client.get("/?token=t", follow_redirects=False)
+
+        script = client.get("/static/app.js")
+        font = client.get("/static/fonts/JetBrainsMono-Regular.woff2")
+
+    assert script.status_code == 200
+    assert script.headers["content-type"].split(";", 1)[0] == "application/javascript"
+    assert font.status_code == 200

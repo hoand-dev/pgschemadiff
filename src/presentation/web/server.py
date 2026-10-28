@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
@@ -43,6 +44,7 @@ def _api_not_found(_request: Request) -> JSONResponse:
 
 def create_app(config: ServerConfig, api_routes: Sequence[BaseRoute] = ()) -> Starlette:
     """Build the secured API/static app with a GET-only SPA fallback."""
+    mimetypes.add_type("application/javascript", ".js")
     routes: list[BaseRoute] = [
         Mount(
             "/static",
