@@ -189,3 +189,99 @@ test('streamRun validates replay IDs and reports unknown runs without opening a 
   assert.equal(state.runEvents.length, 0);
   assert.equal(state.error, 'Not found.');
 });
+
+test('late run lookup cannot replace the run for the current route', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  const pending = new Map();
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = (url) => new Promise((resolve) => pending.set(url, resolve));
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+  const runA = app.streamRun('run-a');
+  const runB = app.streamRun('run-b');
+
+  pending.get('/api/apply/run-a')(
+    new Response(JSON.stringify({ run_id: 'run-a', finished: false }), { status: 200 }),
+  );
+  await runA;
+  assert.equal(state.busy.run, true);
+  assert.equal(state.run, null);
+  assert.equal(streams.length, 0);
+
+  pending.get('/api/apply/run-b')(
+    new Response(JSON.stringify({ run_id: 'run-b', finished: false }), { status: 200 }),
+  );
+  await runB;
+
+  assert.equal(state.busy.run, false);
+  assert.equal(state.run.run_id, 'run-b');
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].url, '/api/apply/run-b/events');
+});
+
+test('starting a run invalidates any pending route replay lookup', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  let resolveLookup;
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = (url, init) => url === '/api/apply/old-run'
+    ? new Promise((resolve) => { resolveLookup = resolve; })
+    : Promise.resolve(new Response(JSON.stringify({ run_id: 'new-run' }), { status: 200 }));
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+  const oldLookup = app.streamRun('old-run');
+
+  await app.startApply({ dry_run: false });
+  resolveLookup(new Response(JSON.stringify({ run_id: 'old-run', finished: false }), { status: 200 }));
+  await oldLookup;
+
+  assert.equal(state.run.run_id, 'new-run');
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].url, '/api/apply/new-run/events');
+});
+
+test('failed apply request leaves pending route replay valid', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  let resolveLookup;
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = (url) => url === '/api/apply/old-run'
+    ? new Promise((resolve) => { resolveLookup = resolve; })
+    : Promise.resolve(new Response(JSON.stringify({ error: 'Apply failed.' }), { status: 500 }));
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+  const oldLookup = app.streamRun('old-run');
+
+  assert.equal(await app.startApply({ dry_run: false }), null);
+  resolveLookup(new Response(JSON.stringify({ run_id: 'old-run', finished: false }), { status: 200 }));
+  await oldLookup;
+
+  assert.equal(state.run.run_id, 'old-run');
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].url, '/api/apply/old-run/events');
+});

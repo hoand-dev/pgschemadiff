@@ -47,3 +47,47 @@ test('shows replayed run progress, log and cancellation without bundle state', (
   assert.match(markup, /cancel run/);
   assert.doesNotMatch(markup, /Save a bundle in Migration before applying/);
 });
+
+test('shows lookup status and disables apply actions while a run route loads', () => {
+  const markup = renderToStaticMarkup(React.createElement(applyModule.exports.ApplyView, {
+    routeId: 'run-2',
+    migration: null,
+    bundle: { id: 'bundle-1', slug: 'bundle', overall_max_risk: 'SAFE', units: [], has_blocked: false },
+    selected: null,
+    settings: null,
+    run: null,
+    runEvents: [],
+    busy: { run: true },
+    onLoadBundle: () => {},
+    onStartApply: () => {},
+    onCancelRun: () => {},
+    onStreamRun: () => {},
+  }));
+
+  assert.match(markup, /Loading run/);
+  const startButtons = markup.match(/<button[^>]*>(?:dry run|apply now)<\/button>/g);
+  assert.equal(startButtons.length, 2);
+  assert.ok(startButtons.every((button) => button.includes('disabled=""')));
+});
+
+test('does not show or allow cancellation of prior route run while next lookup starts', () => {
+  const markup = renderToStaticMarkup(React.createElement(applyModule.exports.ApplyView, {
+    routeId: 'run-b',
+    migration: null,
+    bundle: { id: 'bundle-1', slug: 'bundle', overall_max_risk: 'SAFE', units: [], has_blocked: false },
+    selected: null,
+    settings: null,
+    run: { run_id: 'run-a', finished: false },
+    runEvents: [{ type: 'RunStarted', unit_count: 1 }],
+    busy: {},
+    onLoadBundle: () => {},
+    onStartApply: () => {},
+    onCancelRun: () => {},
+    onStreamRun: () => {},
+  }));
+
+  assert.doesNotMatch(markup, /Loading run/);
+  assert.doesNotMatch(markup, /run run-a|cancel run|RunStarted/);
+  const startButtons = markup.match(/<button[^>]*>(?:dry run|apply now)<\/button>/g);
+  assert.ok(startButtons.every((button) => button.includes('disabled=""')));
+});

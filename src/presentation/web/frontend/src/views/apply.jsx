@@ -13,31 +13,35 @@ export function ApplyView({ routeId, migration, bundle, selected, settings, run,
   const [confirm, setConfirm] = useState(false);
   useEffect(() => { if (migration?.written_path && !bundle) onLoadBundle(); }, [migration?.written_path, bundle, onLoadBundle]);
   useEffect(() => { if (routeId) onStreamRun(routeId); }, [routeId, onStreamRun]);
-  const started = runEvents.find((event) => event.type === 'RunStarted');
-  const finished = runEvents.filter((event) => ['UnitFinished', 'UnitFailed'].includes(event.type)).length;
-  const unitCount = started?.unit_count ?? runEvents.find((event) => event.unit_count !== undefined)?.unit_count ?? bundle?.units?.length ?? 0;
+  const routeMatchesRun = !routeId || run?.run_id === routeId;
+  const visibleRun = routeMatchesRun ? run : null;
+  const visibleEvents = visibleRun ? runEvents : [];
+  const loadingRun = Boolean(routeId && busy.run);
+  const started = visibleEvents.find((event) => event.type === 'RunStarted');
+  const finished = visibleEvents.filter((event) => ['UnitFinished', 'UnitFailed'].includes(event.type)).length;
+  const unitCount = started?.unit_count ?? visibleEvents.find((event) => event.unit_count !== undefined)?.unit_count ?? bundle?.units?.length ?? 0;
   const units = useMemo(() => bundle?.units || [], [bundle]);
-  const statusEvent = runEvents.find((event) => event.type === 'status');
-  const terminal = runEvents.find((event) => event.type === 'done');
+  const statusEvent = visibleEvents.find((event) => event.type === 'status');
+  const terminal = visibleEvents.find((event) => event.type === 'done');
   const start = (dryRun, approved = false) => onStartApply({ dry_run: dryRun, approve_destructive: approved, lock_timeout_ms: Number(lockTimeout), statement_timeout_ms: Number(statementTimeout) });
   return <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-    <div className="section-h"><h2>Apply migration</h2>{run?.run_id && <span className="crumb">run {run.run_id}</span>}</div>
+    <div className="section-h"><h2>Apply migration</h2>{loadingRun && <span className="crumb">Loading run…</span>}{visibleRun?.run_id && <span className="crumb">run {visibleRun.run_id}</span>}</div>
     {bundle && <>
       <div className="panel"><div className="panel-title">Validated bundle</div><div style={{ padding: 10 }}>{bundle.id} · {bundle.slug} · {bundle.overall_max_risk || '—'} · {units.length} units</div></div>
       <div className="panel"><div className="panel-title">Options</div><div style={{ padding: 10, display: 'flex', gap: 12 }}>
         <label>lock timeout (ms) <input type="number" min="0" value={lockTimeout} onChange={(e) => setLockTimeout(e.target.value)} /></label>
         <label>statement timeout (ms) <input type="number" min="0" value={statementTimeout} onChange={(e) => setStatementTimeout(e.target.value)} /></label>
-        <button className="btn" type="button" disabled={busy.apply || (run && !run.finished)} onClick={() => start(true)}>dry run</button>
-        <button className="btn danger" type="button" disabled={busy.apply || (run && !run.finished) || bundle.has_blocked} onClick={() => setConfirm(true)}>apply now</button>
+        <button className="btn" type="button" disabled={busy.apply || loadingRun || !routeMatchesRun || (visibleRun && !visibleRun.finished)} onClick={() => start(true)}>dry run</button>
+        <button className="btn danger" type="button" disabled={busy.apply || loadingRun || !routeMatchesRun || (visibleRun && !visibleRun.finished) || bundle.has_blocked} onClick={() => setConfirm(true)}>apply now</button>
       </div></div>
       <div className="panel"><div className="panel-title">Pre-flight</div><div style={{ padding: 10 }}>✓ bundle validated{statusEvent && ` · ${statusEvent.message}`} · {bundle.has_blocked ? '✗ BLOCKED units present' : '✓ no BLOCKED units'}</div></div>
     </>}
     {!bundle && !routeId && <div className="note">Save a bundle in Migration before applying.</div>}
-    {run && <><div className="panel"><div className="panel-title">Progress · {finished}/{unitCount} units</div><div style={{ padding: 10 }}>{units.map((unit) => {
-        const events = runEvents.filter((event) => event.unit_index === unit.index && ['UnitStarted', 'UnitFinished', 'UnitFailed'].includes(event.type));
+    {visibleRun && <><div className="panel"><div className="panel-title">Progress · {finished}/{unitCount} units</div><div style={{ padding: 10 }}>{units.map((unit) => {
+        const events = visibleEvents.filter((event) => event.unit_index === unit.index && ['UnitStarted', 'UnitFinished', 'UnitFailed'].includes(event.type));
         return <div key={unit.index}>Unit {unit.index}: {events.at(-1)?.type || 'pending'} {events.at(-1)?.error_class || ''} {events.at(-1)?.sqlstate || ''}</div>;
-      })}{!units.length && !run.finished && <div className="dim">Waiting for replayed run events…</div>}{terminal && <div className={`note ${terminal.status === 'applied' || terminal.status === 'dry-run-passed' ? 'ok' : 'err'}`}>{terminal.message || `Run ${terminal.status}.`}</div>}{run.run_id && !run.finished && <button className="btn" type="button" disabled={busy.cancelRun} onClick={() => { if (window.confirm('Cancel this migration run?')) onCancelRun(run.run_id); }}>cancel run</button>}</div></div>
-        <div className="panel"><div className="panel-title">Live log</div><div className="sql" style={{ maxHeight: 240, overflow: 'auto' }}>{runEvents.map((event, i) => <div className={`diff-line ${event.type === 'done' ? (event.status === 'applied' || event.status === 'dry-run-passed' ? 'add' : 'del') : ''}`} key={`${i}-${event.type}`}>{time(event.receivedAt || Date.now())} {event.type} {eventDetails(event)} {event.message || event.status || ''}</div>)}</div></div></>}
+      })}{!units.length && !visibleRun.finished && <div className="dim">Waiting for replayed run events…</div>}{terminal && <div className={`note ${terminal.status === 'applied' || terminal.status === 'dry-run-passed' ? 'ok' : 'err'}`}>{terminal.message || `Run ${terminal.status}.`}</div>}{visibleRun.run_id && !visibleRun.finished && <button className="btn" type="button" disabled={busy.cancelRun} onClick={() => { if (window.confirm('Cancel this migration run?')) onCancelRun(visibleRun.run_id); }}>cancel run</button>}</div></div>
+        <div className="panel"><div className="panel-title">Live log</div><div className="sql" style={{ maxHeight: 240, overflow: 'auto' }}>{visibleEvents.map((event, i) => <div className={`diff-line ${event.type === 'done' ? (event.status === 'applied' || event.status === 'dry-run-passed' ? 'add' : 'del') : ''}`} key={`${i}-${event.type}`}>{time(event.receivedAt || Date.now())} {event.type} {eventDetails(event)} {event.message || event.status || ''}</div>)}</div></div></>}
     {confirm && bundle && <ConfirmApplyModal bundle={bundle} target={selected?.target} onClose={() => setConfirm(false)} onConfirm={(approved) => { setConfirm(false); start(false, approved); }} />}
   </div>;
 }

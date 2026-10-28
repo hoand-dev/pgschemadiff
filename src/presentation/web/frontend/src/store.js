@@ -29,17 +29,18 @@ export function reducer(state, action) {
 export function actions(dispatch) {
   let streamedRunId = null;
   let closeRunStream = null;
+  let runLookupGeneration = 0;
   const set = (patch) => dispatch({ type: 'set', patch });
-  const request = async (key, operation) => {
+  const request = async (key, operation, isCurrent = () => true) => {
     dispatch({ type: 'busy', key, on: true });
     set({ error: '' });
     try {
       return await operation();
     } catch (error) {
-      set({ error: error?.message || String(error) });
+      if (isCurrent()) set({ error: error?.message || String(error) });
       return null;
     } finally {
-      dispatch({ type: 'busy', key, on: false });
+      if (isCurrent()) dispatch({ type: 'busy', key, on: false });
     }
   };
   const saveProfiles = (data) => set({
@@ -110,19 +111,25 @@ export function actions(dispatch) {
     }),
     startApply: (opts = {}) => request('apply', async () => {
       const data = await api.post('/apply', opts);
+      runLookupGeneration += 1;
+      dispatch({ type: 'busy', key: 'run', on: false });
       attachRunStream(data.run_id, true);
       return data;
     }),
-    streamRun: (id) => request('run', async () => {
-      if (streamedRunId === id) return null;
+    streamRun: (id) => {
+      if (streamedRunId === id) return Promise.resolve(null);
+      const lookup = ++runLookupGeneration;
       closeRunStream?.();
       closeRunStream = null;
       streamedRunId = null;
       set({ run: null, runEvents: [] });
-      const run = await api.get(`/apply/${encodeURIComponent(id)}`);
-      attachRunStream(id, false, run);
-      return run;
-    }),
+      return request('run', async () => {
+        const run = await api.get(`/apply/${encodeURIComponent(id)}`);
+        if (lookup !== runLookupGeneration) return null;
+        attachRunStream(id, false, run);
+        return run;
+      }, () => lookup === runLookupGeneration);
+    },
     cancelRun: (id) => request('cancelRun', () =>
       api.post(`/apply/${encodeURIComponent(id)}/cancel`, {})),
     loadHistory: () => request('history', async () => {
