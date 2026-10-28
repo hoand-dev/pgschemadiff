@@ -420,7 +420,7 @@ def run(*, config_path: Path | None, port: int, open_browser: bool) -> None:
 
 (`typer` is available; `launch.py` may import it — the import-linter contract only forbids `presentation.cli`, not `typer`.)
 
-- [ ] **Step 1: Tests** (`tests/unit/web/conftest.py` provides `client` = `TestClient(create_app(ServerConfig(token="t", port=8000, static_dir=tmp_static)), base_url="http://127.0.0.1:8000")` with a `tmp_static` containing `index.html` = `"<html>INDEX</html>"`, and an `authed_client` that first GETs `/?token=t`). One test per rule:
+- [x] **Step 1: Tests** (`tests/unit/web/conftest.py` provides `client` = `TestClient(create_app(ServerConfig(token="t", port=8000, static_dir=tmp_static)), base_url="http://127.0.0.1:8000")` with a `tmp_static` containing `index.html` = `"<html>INDEX</html>"`, and an `authed_client` that first GETs `/?token=t`). One test per rule:
   - no cookie: `GET /api/x` → 401 JSON; `GET /overview` → 401 text;
   - wrong `Host` (`base_url="http://evil.test:8000"`) → 400;
   - `GET /diff/d0001?token=t&mode=tree` → 303 to `/diff/d0001?mode=tree` with `Set-Cookie` containing `HttpOnly`, `SameSite=strict`;
@@ -429,8 +429,8 @@ def run(*, config_path: Path | None, port: int, open_browser: bool) -> None:
   - authed `GET /diff/d0001` → `INDEX`; authed `GET /api/unknown` → 404 JSON;
   - CSP, nosniff, no-referrer headers present; `/api` adds `no-store`.
   - `test_launch.py`: patch `uvicorn.Server.run`, `webbrowser.open`, `create_tui_dependencies`; `run(port=0, open_browser=True)` prints a URL with `127.0.0.1:<n>` and `token=`, opens the same URL, and the socket is bound to `127.0.0.1`.
-- [ ] **Step 2: Run** — fail. **Step 3: Implement.** **Step 4: Run** — pass.
-- [ ] **Step 5: Gate + commit** `feat(web): local server with token, host, origin and CSP guards`.
+- [x] **Step 2: Run** — fail. **Step 3: Implement.** **Step 4: Run** — pass.
+- [x] **Step 5: Gate + commit** `feat(web): local server with token, host, origin and CSP guards`.
 
 ---
 
