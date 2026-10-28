@@ -20,6 +20,7 @@ from textual.widgets import Button, ContentSwitcher, DataTable, Input, Select, S
 from typer.testing import CliRunner
 
 import presentation.tui.app as tui_app_module
+import presentation.workflow as workflow_module
 from application.diff.compare_schemas import SchemaComparisonResult
 from application.diff.fingerprint import schema_fingerprint
 from application.migration.apply import apply_migration
@@ -1047,7 +1048,7 @@ async def test_palette_apply_dry_run_starts_connectivity_check_without_executor(
     async def check_connectivity(conninfo: str) -> None:
         connected.append(conninfo)
 
-    monkeypatch.setattr(tui_app_module, "_check_connectivity", check_connectivity)
+    monkeypatch.setattr(workflow_module, "check_connectivity", check_connectivity)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()
@@ -1156,7 +1157,7 @@ async def test_apply_source_mismatch_blocks_confirmation_modal(
         inspected.append((conninfo, schemas))
         yield FakeInspector()
 
-    monkeypatch.setattr(tui_app_module, "open_inspector", open_inspector, raising=False)
+    monkeypatch.setattr(workflow_module, "open_inspector", open_inspector)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()
@@ -1218,8 +1219,8 @@ async def test_dry_run_source_mismatch_skips_connectivity_check(
     async def check_connectivity(conninfo: str) -> None:
         connected.append(conninfo)
 
-    monkeypatch.setattr(tui_app_module, "open_inspector", open_inspector, raising=False)
-    monkeypatch.setattr(tui_app_module, "_check_connectivity", check_connectivity)
+    monkeypatch.setattr(workflow_module, "open_inspector", open_inspector)
+    monkeypatch.setattr(workflow_module, "check_connectivity", check_connectivity)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()
@@ -1281,8 +1282,8 @@ async def test_dry_run_reports_applied_bundle_source_check_as_skipped(
     async def check_connectivity(conninfo: str) -> None:
         connected.append(conninfo)
 
-    monkeypatch.setattr(tui_app_module, "open_inspector", open_inspector, raising=False)
-    monkeypatch.setattr(tui_app_module, "_check_connectivity", check_connectivity)
+    monkeypatch.setattr(workflow_module, "open_inspector", open_inspector)
+    monkeypatch.setattr(workflow_module, "check_connectivity", check_connectivity)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()
@@ -1420,7 +1421,7 @@ async def test_low_risk_apply_passes_false_approval_and_renders_ordered_real_eve
             on_event=on_event,
         )
 
-    monkeypatch.setattr(tui_app_module, "apply_migration", record_approval)
+    monkeypatch.setattr(workflow_module, "apply_migration", record_approval)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()
@@ -1576,7 +1577,7 @@ async def test_dry_run_uses_connectivity_only_and_never_opens_executor(
     async def check_connectivity(conninfo: str) -> None:
         checked.append(conninfo)
 
-    monkeypatch.setattr(tui_app_module, "_check_connectivity", check_connectivity)
+    monkeypatch.setattr(workflow_module, "check_connectivity", check_connectivity)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()
@@ -1768,8 +1769,8 @@ async def test_migration_generation_renders_bundle_and_execution_units(  # noqa:
         render_threads.append(threading.get_ident())
         return original_render(plan)
 
-    monkeypatch.setattr(tui_app_module, "generate_migration", track_generate, raising=False)
-    monkeypatch.setattr(tui_app_module, "render_bundle", track_render, raising=False)
+    monkeypatch.setattr(workflow_module, "generate_migration", track_generate)
+    monkeypatch.setattr(workflow_module, "render_bundle", track_render)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()
@@ -1890,7 +1891,7 @@ async def test_unexpected_generation_error_shows_only_generic_message(
         _ = max_risk
         raise RuntimeError("secret SQL C:\\[x]")
 
-    monkeypatch.setattr(tui_app_module, "generate_migration", fail_generation, raising=False)
+    monkeypatch.setattr(workflow_module, "generate_migration", fail_generation)
 
     async with app.run_test(size=(150, 50)) as pilot:
         await app.workers.wait_for_complete()

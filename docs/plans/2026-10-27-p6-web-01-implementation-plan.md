@@ -142,7 +142,7 @@ def status_by_ref(deltas: DeltaSet) -> dict[ObjectRef, str]:
 **Files:**
 - Create: `src/presentation/workflow.py`
 - Modify: `src/presentation/tui/app.py` (delegate; keep workers, messages, session bookkeeping, `CancelledError` handling)
-- Modify: `tests/unit/test_tui.py`, `tests/unit/presentation/test_tui_*.py` — only `monkeypatch.setattr(tui_app_module, "<name>", …)` targets for `_check_connectivity`, `open_inspector`, `generate_migration`, `render_bundle`, `apply_migration` move to `workflow_module` (13 call sites today). No assertion changes.
+- Modify: `tests/unit/test_tui.py`, `tests/unit/presentation/test_tui_*.py` — only `monkeypatch.setattr(tui_app_module, "<name>", …)` targets for `_check_connectivity`, `open_inspector`, `generate_migration`, `render_bundle`, `apply_migration` move to `workflow_module` (11 call sites in this checkout). No assertion changes.
 - Test: `tests/unit/presentation/test_workflow.py`
 
 **Interfaces — Produces:**
@@ -213,7 +213,7 @@ async def read_history(deps: TuiDependencies, profile: Profile,
 
 The source-state strings for `source_check_status` are the ones in `PgsdApp.on_apply_source_check_finished` today (copy them exactly). `verify_target_state` maps `SourceStateMismatchError` to `WorkflowError(str(error))`, `PsycopgError`/`PoolTimeout` to `MSG_DB_CONNECTION_FAILED`, other errors to `MSG_SOURCE_VERIFY_FAILED` — or `MSG_APPLY_FAILED` when the dry-run connectivity step failed (same rule as `checking_connectivity` today).
 
-- [ ] **Step 1: Write failing tests** in `tests/unit/presentation/test_workflow.py` with fakes (a `TuiDependencies` built like `_migration_dependencies` in `test_tui.py`):
+- [x] **Step 1: Write failing tests** in `tests/unit/presentation/test_workflow.py` with fakes (a `TuiDependencies` built like `_migration_dependencies` in `test_tui.py`):
   - `compare_profile` calls `compare(target_dsn, source_dsn, schemas)` and returns source=profile source snapshot;
   - `compare_profile` maps `psycopg.OperationalError` → `MSG_CONNECT_FAILED`, `InspectionError` → `MSG_INSPECT_FAILED`;
   - `check_profile_supported` rejects `ignore_patterns` and `mode != "schema-only"`;
@@ -222,11 +222,11 @@ The source-state strings for `source_check_status` are the ones in `PgsdApp.on_a
   - `source_check_status` for every `GuardResult` × `dry_run`;
   - `run_apply` maps each exception class as listed; `CancelledError` propagates;
   - `read_history` maps `MigrationHistoryUnavailableError`.
-- [ ] **Step 2: Run** — expect import failure.
-- [ ] **Step 3: Implement `workflow.py`**, then rewrite the matching `PgsdApp` coroutines to call it (e.g. `_compare_profile` becomes `try: comparison = await workflow.compare_profile(deps, profile) except WorkflowError as error: post ComparisonFailed(str(error))`). Keep the stale-profile checks in the TUI.
-- [ ] **Step 4: Move monkeypatch targets** in TUI tests from `tui_app_module` to `workflow_module` (`import presentation.workflow as workflow_module`).
-- [ ] **Step 5: Run** `uv run pytest tests/unit/presentation/test_workflow.py tests/unit/test_tui.py tests/unit/presentation -q` — all green.
-- [ ] **Step 6: Gate + commit** `refactor(tui): move orchestration into presentation.workflow`.
+- [x] **Step 2: Run** — expect import failure.
+- [x] **Step 3: Implement `workflow.py`**, then rewrite the matching `PgsdApp` coroutines to call it (e.g. `_compare_profile` becomes `try: comparison = await workflow.compare_profile(deps, profile) except WorkflowError as error: post ComparisonFailed(str(error))`). Keep the stale-profile checks in the TUI.
+- [x] **Step 4: Move monkeypatch targets** in TUI tests from `tui_app_module` to `workflow_module` (`import presentation.workflow as workflow_module`).
+- [x] **Step 5: Run** `uv run pytest tests/unit/presentation/test_workflow.py tests/unit/test_tui.py tests/unit/presentation -q` — all green.
+- [x] **Step 6: Gate + commit** `refactor(tui): move orchestration into presentation.workflow`.
 
 ---
 

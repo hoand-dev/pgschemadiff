@@ -11,37 +11,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-import psycopg_pool
-from psycopg import Error as PsycopgError
 from textual.app import App
 from textual.binding import Binding
 from textual.message import Message
 from textual.widgets import Button, ContentSwitcher, DataTable, Input
 
-from application.diff.compare_schemas import SchemaComparisonResult
-from application.diff.fingerprint import schema_fingerprint
-from application.migration.apply import (
-    ApplyEvent,
-    ApplyResult,
-    apply_migration,
-)
-from application.migration.bundle import ValidatedBundle, load_bundle
-from application.migration.generate import assess_deltas, generate_migration
-from application.migration.guard import (
-    GuardResult,
-    SourceStateMismatchError,
-    verify_source_state,
-)
-from application.migration.history import (
-    MigrationHistoryUnavailableError,
-    list_migration_history,
-)
-from application.migration.render import render_bundle
+from application.migration.generate import assess_deltas
 from application.sql_emit.risk import RiskLevel
-from presentation.composition import (
-    check_connectivity as _check_connectivity,
-    open_inspector,
-)
+from presentation import workflow
 from presentation.timeouts import parse_timeout
 from presentation.tui.screens import (
     ConfirmApplyModal,
@@ -61,7 +38,6 @@ from presentation.tui.views.connection import (
     ProfileSelected,
     TestBothRequested,
 )
-from presentation.viewdata import qualified_name
 from presentation.tui.views.history import (
     HistoryRefreshRequested,
     HistoryRunSelected,
@@ -82,21 +58,19 @@ from presentation.tui.widgets import (
     TabActivated,
     ViewTabs,
 )
-from shared.errors import (
-    ApplyMigrationError,
-    DiffError,
-    InspectionError,
-    RiskGateError,
-)
+from presentation.viewdata import qualified_name
 from shared.logging import get_logger
 
 if TYPE_CHECKING:
     from textual.events import Key
     from textual.worker import Worker
 
+    from application.diff.compare_schemas import SchemaComparisonResult
+    from application.migration.apply import ApplyEvent, ApplyResult
+    from application.migration.bundle import ValidatedBundle
+    from application.migration.guard import GuardResult
     from application.migration.history import MigrationHistoryRun
     from application.migration.model import MigrationPlan
-    from application.migration.ports import BundleReader
     from domain.models import Profile
     from presentation.composition import TuiDependencies
     from presentation.tui.views._common import (
@@ -151,11 +125,6 @@ _LOGGED_COMMANDS: dict[str, str] = {
     "connection": "connection",
     "rollback": "rollback",
 }
-
-
-def _read_and_validate_bundle(reader: BundleReader, path: Path) -> ValidatedBundle:
-    manifest, up_sql = reader.read(path)
-    return load_bundle(manifest, up_sql)
 
 
 class ProfilesLoaded(Message):
@@ -327,8 +296,8 @@ class PgsdApp(App[None]):
         if dependencies is None:
             return
         try:
-            profiles = await asyncio.to_thread(dependencies.profile_loader.load)
-        except Exception:
+            profiles = await workflow.load_profiles(dependencies)
+        except workflow.WorkflowError:
             self.session.set_profiles([])
             self._profile_load_error = True
         else:
@@ -375,12 +344,12 @@ class PgsdApp(App[None]):
         if profile is None:
             self._cancel_history_worker()
             self.session.clear_history()
-            self.session.history_status = "No profile selected."
+            self.session.history_status = workflow.MSG_NO_PROFILE
             self._refresh_history_view()
             return
         if dependencies is None:
             self.session.history_runs = ()
-            self.session.history_status = "Could not load migration history."
+            self.session.history_status = workflow.MSG_HISTORY_FAILED
             self._refresh_history_view()
             return
 
@@ -401,29 +370,18 @@ class PgsdApp(App[None]):
         profile_token: int,
         dependencies: TuiDependencies,
     ) -> None:
-        try:
-            async with self._history_io_lock:
-                if self.session.apply_operation == "apply":
-                    self.post_message(
-                        HistoryLoadFinished(
-                            profile_token,
-                            status="History refresh after apply.",
-                        )
-                    )
-                    return
-                reader = dependencies.history_reader_factory(profile.target.dsn())
-                runs = await list_migration_history(reader)
-        except MigrationHistoryUnavailableError:
+        if self.session.apply_operation == "apply":
             self.post_message(
                 HistoryLoadFinished(
                     profile_token,
-                    status="History unavailable (incompatible layout).",
+                    status="History refresh after apply.",
                 )
             )
-        except Exception:
-            self.post_message(
-                HistoryLoadFinished(profile_token, status="Could not load migration history.")
-            )
+            return
+        try:
+            runs = await workflow.read_history(dependencies, profile, self._history_io_lock)
+        except workflow.WorkflowError as error:
+            self.post_message(HistoryLoadFinished(profile_token, status=str(error)))
         else:
             self.post_message(HistoryLoadFinished(profile_token, runs=runs))
 
@@ -434,7 +392,7 @@ class PgsdApp(App[None]):
         self._history_worker = None
         self.session.history_runs = message.runs
         self.session.history_status = message.status or (
-            "No migration history found." if not message.runs else ""
+            workflow.MSG_HISTORY_EMPTY if not message.runs else ""
         )
         if self.session.selected_history_bundle_id is None and message.runs:
             self.session.selected_history_bundle_id = message.runs[0].bundle_id
@@ -459,13 +417,12 @@ class PgsdApp(App[None]):
             self._refresh_connection(status="No profile loader configured.")
             return
         if profile is None:
-            self._refresh_connection(status="No profile selected.")
+            self._refresh_connection(status=workflow.MSG_NO_PROFILE)
             return
-        if profile.ignore_patterns:
-            self._report_comparison_error("unsupported profile filters")
-            return
-        if profile.mode != "schema-only":
-            self._report_comparison_error("unsupported profile mode")
+        try:
+            workflow.check_profile_supported(profile)
+        except workflow.WorkflowError as error:
+            self._report_comparison_error(str(error))
             return
 
         self._invalidate_migration()
@@ -483,46 +440,22 @@ class PgsdApp(App[None]):
         if dependencies is None:
             return
         try:
-            # A profile promotes its source schema onto its target database:
-            # apply, dry run and history all run against the target, so the
-            # target is the comparison's "current" side and the deltas must
-            # move the target toward the source.
-            current = await dependencies.compare(
-                profile.target.dsn(),
-                profile.source.dsn(),
-                profile.schemas or None,
-            )
-        except Exception as exc:
+            comparison = await workflow.compare_profile(dependencies, profile)
+        except workflow.WorkflowError as error:
             if self.session.selected_profile == profile:
-                self.post_message(ComparisonFailed(self._comparison_error_message(exc)))
+                self.post_message(ComparisonFailed(str(error)))
             return
         if self.session.selected_profile != profile:
             return
-        # Views label snapshots by profile role, so store them that way; the
-        # deltas still describe target -> source.
-        self.session.last_comparison = SchemaComparisonResult(
-            source=current.target,
-            target=current.source,
-            deltas=current.deltas,
-        )
+        self.session.last_comparison = comparison
         self.post_message(ComparisonCompleted())
-
-    @staticmethod
-    def _comparison_error_message(exc: Exception) -> str:
-        if isinstance(exc, (PsycopgError, ConnectionError, TimeoutError)):
-            return "Could not connect to one or both databases."
-        if isinstance(exc, InspectionError):
-            return "Could not inspect database schemas."
-        if isinstance(exc, DiffError):
-            return "Could not compare database schemas."
-        return "Comparison failed."
 
     def _report_comparison_error(self, message: str) -> None:
         self._refresh_connection(status=message)
         self.notify(message, severity="error")
 
     def on_profiles_loaded(self, _message: ProfilesLoaded) -> None:
-        status = "Could not load profiles." if self._profile_load_error else None
+        status = workflow.MSG_PROFILES_FAILED if self._profile_load_error else None
         self._refresh_connection(status=status)
         cast("MainScreen", self.screen_stack[0]).update_from_session(self.session)
         self._refresh_settings_view()
@@ -595,7 +528,7 @@ class PgsdApp(App[None]):
             message.stop()
             return
         if not isinstance(message.max_risk, RiskLevel) or message.max_risk is RiskLevel.BLOCKED:
-            self._refresh_migration_view(status="Could not generate migration bundle.", busy=False)
+            self._refresh_migration_view(status=workflow.MSG_GENERATE_FAILED, busy=False)
             message.stop()
             return
         comparison = self.session.last_comparison
@@ -623,22 +556,13 @@ class PgsdApp(App[None]):
         max_risk: RiskLevel,
     ) -> None:
         try:
-            profile = self.session.selected_profile
-            plan = await asyncio.to_thread(
-                generate_migration,
-                comparison.deltas,
-                max_risk=max_risk,
-                source_fingerprint=schema_fingerprint(comparison.target),
-                target_fingerprint=schema_fingerprint(comparison.source),
-                inspected_schemas=(profile.schemas or None) if profile is not None else None,
+            plan, bundle = await workflow.generate(
+                comparison,
+                self.session.selected_profile,
+                max_risk,
             )
-            bundle = await asyncio.to_thread(render_bundle, plan)
-        except RiskGateError as error:
+        except workflow.WorkflowError as error:
             self.post_message(MigrationGenerationFailed(comparison, str(error)))
-        except Exception:
-            self.post_message(
-                MigrationGenerationFailed(comparison, "Could not generate migration bundle.")
-            )
         else:
             self.post_message(MigrationGenerated(comparison, plan, bundle))
 
@@ -664,7 +588,7 @@ class PgsdApp(App[None]):
         plan = self.session.migration_plan
         output_dir = message.output_dir.strip()
         if plan is None or not output_dir or self.dependencies is None:
-            self._refresh_migration_view(status="Could not save migration bundle.", busy=False)
+            self._refresh_migration_view(status=workflow.MSG_SAVE_FAILED, busy=False)
             message.stop()
             return
         self._refresh_migration_view(status="Saving migration bundle…", busy=True)
@@ -682,12 +606,8 @@ class PgsdApp(App[None]):
             self.post_message(MigrationBundleWriteFailed(plan))
             return
         try:
-            path = await asyncio.to_thread(
-                dependencies.migration_writer.write,
-                plan,
-                output_dir,
-            )
-        except Exception:
+            path = await workflow.write_bundle(dependencies, plan, output_dir)
+        except workflow.WorkflowError:
             self.post_message(MigrationBundleWriteFailed(plan))
         else:
             self.post_message(MigrationBundleWritten(plan, path))
@@ -706,7 +626,7 @@ class PgsdApp(App[None]):
     def on_migration_bundle_write_failed(self, message: MigrationBundleWriteFailed) -> None:
         if self.session.migration_plan is not message.plan:
             return
-        self._refresh_migration_view(status="Could not save migration bundle.", busy=False)
+        self._refresh_migration_view(status=workflow.MSG_SAVE_FAILED, busy=False)
         message.stop()
 
     # ---------------------------------------------------------------- apply
@@ -752,12 +672,8 @@ class PgsdApp(App[None]):
             self.post_message(ApplyBundleLoadFailed(path))
             return
         try:
-            bundle = await asyncio.to_thread(
-                _read_and_validate_bundle,
-                dependencies.bundle_reader,
-                path,
-            )
-        except Exception:
+            bundle = await workflow.load_bundle_from(dependencies, path)
+        except workflow.WorkflowError:
             self.post_message(ApplyBundleLoadFailed(path))
         else:
             self.post_message(ApplyBundleLoaded(path, bundle))
@@ -789,7 +705,7 @@ class PgsdApp(App[None]):
         self.session.validated_bundle = None
         self.session.validated_bundle_path = None
         self.session.apply_operation = None
-        self.session.apply_status = "Could not load migration bundle."
+        self.session.apply_status = workflow.MSG_BUNDLE_FAILED
         self._palette_dry_run_pending = False
         self._refresh_apply_controls()
         message.stop()
@@ -838,7 +754,7 @@ class PgsdApp(App[None]):
             or bundle is None
             or self.session.validated_bundle_path != self.session.written_bundle_path
         ):
-            self.session.apply_status = "Could not load migration bundle."
+            self.session.apply_status = workflow.MSG_BUNDLE_FAILED
             self._refresh_apply_controls()
             message.stop()
             return
@@ -855,14 +771,11 @@ class PgsdApp(App[None]):
             message.stop()
             return
 
-        if message.dry_run:
-            if any(unit.max_risk is RiskLevel.BLOCKED for unit in bundle.units):
-                self.session.apply_status = (
-                    "Migration bundle contains a BLOCKED unit and cannot be applied."
-                )
-                self._refresh_apply_controls()
-                message.stop()
-                return
+        if message.dry_run and workflow.has_blocked_unit(bundle):
+            self.session.apply_status = workflow.MSG_BLOCKED_UNIT
+            self._refresh_apply_controls()
+            message.stop()
+            return
         self._start_apply_source_check(
             profile,
             bundle,
@@ -908,25 +821,16 @@ class PgsdApp(App[None]):
     ) -> None:
         guard_result: GuardResult | None = None
         error_message: str | None = None
-        checking_connectivity = False
         try:
-            if bundle.format_version == 1:
-                guard_result = GuardResult.SKIPPED_LEGACY
-            else:
-                dependencies = self.dependencies
-                if dependencies is None:
-                    raise RuntimeError
-                schemas = (
-                    list(bundle.inspected_schemas)
-                    if bundle.inspected_schemas is not None
-                    else None
-                )
-                async with open_inspector(profile.target.dsn(), schemas=schemas) as inspector:
-                    history = dependencies.history_reader_factory(profile.target.dsn())
-                    guard_result = await verify_source_state(bundle, inspector, history)
-            if dry_run:
-                checking_connectivity = True
-                await _check_connectivity(profile.target.dsn())
+            dependencies = self.dependencies
+            if dependencies is None:
+                raise workflow.WorkflowError(workflow.MSG_SOURCE_VERIFY_FAILED)
+            guard_result = await workflow.verify_target_state(
+                dependencies,
+                profile,
+                bundle,
+                dry_run=dry_run,
+            )
         except asyncio.CancelledError:
             self.post_message(
                 ApplySourceCheckFinished(
@@ -939,16 +843,8 @@ class PgsdApp(App[None]):
                 )
             )
             raise
-        except SourceStateMismatchError as error:
+        except workflow.WorkflowError as error:
             error_message = str(error)
-        except (PsycopgError, psycopg_pool.PoolTimeout):
-            error_message = "Database connection failed."
-        except Exception:
-            error_message = (
-                "Migration apply failed."
-                if checking_connectivity
-                else "Could not verify source schema state."
-            )
 
         self.post_message(
             ApplySourceCheckFinished(
@@ -973,7 +869,7 @@ class PgsdApp(App[None]):
             or message.bundle is not self.session.validated_bundle
             or self.session.validated_bundle_path != self.session.written_bundle_path
         ):
-            self.session.apply_status = "Could not load migration bundle."
+            self.session.apply_status = workflow.MSG_BUNDLE_FAILED
             self._refresh_apply_controls()
             return
         if message.error_message is not None:
@@ -983,25 +879,11 @@ class PgsdApp(App[None]):
 
         result = message.guard_result
         if result is None:
-            self.session.apply_status = "Could not verify source schema state."
+            self.session.apply_status = workflow.MSG_SOURCE_VERIFY_FAILED
             self._refresh_apply_controls()
             return
         if message.dry_run:
-            if result is GuardResult.SKIPPED_LEGACY:
-                source_status = (
-                    "Bundle has no source fingerprint (format 1); "
-                    "the database state cannot be verified."
-                )
-            elif result is GuardResult.SKIPPED_RESUME:
-                source_status = "Source state check skipped (safe resume)."
-            elif result is GuardResult.SKIPPED_APPLIED:
-                source_status = "Source state check skipped (bundle already applied)."
-            else:
-                source_status = "Source state check: match."
-            self.session.apply_status = (
-                f"{source_status} Dry-run connectivity check passed; "
-                "no migration SQL or history was touched."
-            )
+            self.session.apply_status = workflow.source_check_status(result, dry_run=True)
             self._refresh_apply_controls()
             return
 
@@ -1011,17 +893,7 @@ class PgsdApp(App[None]):
             message.lock_timeout_ms,
             message.statement_timeout_ms,
         )
-        if result is GuardResult.SKIPPED_LEGACY:
-            self.session.apply_status = (
-                "Bundle has no source fingerprint (format 1); "
-                "the database state cannot be verified."
-            )
-        elif result is GuardResult.SKIPPED_RESUME:
-            self.session.apply_status = "Source state check skipped (safe resume)."
-        elif result is GuardResult.SKIPPED_APPLIED:
-            self.session.apply_status = "Source state check skipped (bundle already applied)."
-        else:
-            self.session.apply_status = ""
+        self.session.apply_status = workflow.source_check_status(result, dry_run=False)
         self._refresh_apply_controls()
         self.push_screen(
             ConfirmApplyModal(message.profile, message.bundle),
@@ -1040,13 +912,11 @@ class PgsdApp(App[None]):
             or self.session.validated_bundle_path != self.session.written_bundle_path
         ):
             return
-        if any(unit.max_risk is RiskLevel.BLOCKED for unit in bundle.units):
-            self.session.apply_status = (
-                "Migration bundle contains a BLOCKED unit and cannot be applied."
-            )
+        if workflow.has_blocked_unit(bundle):
+            self.session.apply_status = workflow.MSG_BLOCKED_UNIT
             self._refresh_apply_controls()
             return
-        destructive = any(unit.max_risk is RiskLevel.DESTRUCTIVE for unit in bundle.units)
+        destructive = workflow.has_destructive_unit(bundle)
         self._start_apply_worker(
             profile,
             bundle,
@@ -1104,7 +974,10 @@ class PgsdApp(App[None]):
     ) -> None:
         try:
             if dry_run:
-                await _check_connectivity(profile.target.dsn())
+                dependencies = self.dependencies
+                if dependencies is None:
+                    raise RuntimeError
+                await workflow.verify_target_state(dependencies, profile, bundle, dry_run=True)
             else:
                 dependencies = self.dependencies
                 if dependencies is None:
@@ -1113,39 +986,32 @@ class PgsdApp(App[None]):
                 def forward_event(event: ApplyEvent) -> None:
                     self.post_message(ApplyEventReceived(event))
 
-                async with (
-                    self._history_io_lock,
-                    dependencies.executor_factory(
-                        profile.target.dsn(),
-                        lock_timeout_ms=lock_timeout_ms,
-                        statement_timeout_ms=statement_timeout_ms,
-                    ) as executor,
-                ):
-                    result = await apply_migration(
-                        bundle,
-                        executor,
-                        approve_destructive=approve_destructive,
-                        on_event=forward_event,
-                    )
+                result = await workflow.run_apply(
+                    dependencies,
+                    profile,
+                    bundle,
+                    lock_timeout_ms=lock_timeout_ms,
+                    statement_timeout_ms=statement_timeout_ms,
+                    approve_destructive=approve_destructive,
+                    on_event=forward_event,
+                    history_lock=self._history_io_lock,
+                )
                 self.post_message(ApplyOperationFinished(result=result))
                 return
         except asyncio.CancelledError:
             self.post_message(ApplyOperationFinished(cancelled=True))
             raise
-        except (PsycopgError, psycopg_pool.PoolTimeout):
-            self.post_message(ApplyOperationFinished(error_message="Database connection failed."))
-        except RiskGateError as error:
-            self.post_message(ApplyOperationFinished(error_message=str(error)))
-        except ApplyMigrationError as error:
-            failure_result = error.result if isinstance(error.result, ApplyResult) else None
+        except workflow.ApplyFailed as error:
             self.post_message(
                 ApplyOperationFinished(
-                    result=failure_result,
-                    error_message="Migration apply failed.",
+                    result=error.result,
+                    error_message=str(error),
                 )
             )
+        except workflow.WorkflowError as error:
+            self.post_message(ApplyOperationFinished(error_message=str(error)))
         except Exception:
-            self.post_message(ApplyOperationFinished(error_message="Migration apply failed."))
+            self.post_message(ApplyOperationFinished(error_message=workflow.MSG_APPLY_FAILED))
         else:
             self.post_message(ApplyOperationFinished())
 
@@ -1164,19 +1030,16 @@ class PgsdApp(App[None]):
         self.session.apply_result = message.result
         if message.cancelled:
             self.session.apply_status = (
-                "Cancelled — earlier units remain applied; an in-flight non-transactional "
-                "statement may be indeterminate."
+                workflow.MSG_APPLY_CANCELLED
                 if operation == "apply"
-                else "Dry-run cancelled."
+                else workflow.MSG_DRY_RUN_CANCELLED
             )
         elif message.error_message is not None:
             self.session.apply_status = message.error_message
         elif operation == "dry-run":
-            self.session.apply_status = (
-                "Dry-run connectivity check passed; no migration SQL or history was touched."
-            )
+            self.session.apply_status = workflow.MSG_DRY_RUN_PASSED
         else:
-            self.session.apply_status = "Migration apply finished."
+            self.session.apply_status = workflow.MSG_APPLY_FINISHED
         self._refresh_apply_controls()
         if operation == "apply":
             self._start_history_load()
