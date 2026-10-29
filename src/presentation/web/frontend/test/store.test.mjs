@@ -137,6 +137,82 @@ test('failed profile mutation returns safe field errors and preserves profile st
   assert.equal(state.busy.profileMutation, false);
 });
 
+test('selected-profile mutation invalidates a pending run lookup', async (t) => {
+  const originalFetch = globalThis.fetch;
+  let resolveLookup;
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const profile = { name: 'local' };
+  globalThis.fetch = (url, init) => {
+    if (url === '/api/profiles') return Promise.resolve(new Response(JSON.stringify({
+      config_path: '/profiles.yaml', selected: 'local', profiles: [profile],
+    }), { status: 200 }));
+    if (url === '/api/apply/run-old') return new Promise((resolve) => { resolveLookup = resolve; });
+    if (init.method === 'PUT') return Promise.resolve(new Response(JSON.stringify({
+      config_path: '/profiles.yaml', selected: 'local', profiles: [profile],
+    }), { status: 200 }));
+    assert.fail(`unexpected request ${init.method} ${url}`);
+  };
+  const originalEventSource = globalThis.EventSource;
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+  t.after(() => { globalThis.EventSource = originalEventSource; });
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = { ...initialState, profiles: [profile], selected: profile };
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+  await app.loadProfiles();
+  const lookup = app.streamRun('run-old');
+  assert.equal(state.busy.run, true);
+
+  await app.updateProfile('local', { name: 'local' });
+  assert.equal(state.busy.run, false);
+  resolveLookup(new Response(JSON.stringify({ run_id: 'run-old', finished: false }), { status: 200 }));
+  await lookup;
+
+  assert.equal(state.run, null);
+  assert.deepEqual(state.runEvents, []);
+  assert.equal(state.runConnection, null);
+  assert.equal(streams.length, 0);
+});
+
+test('selected-profile mutation closes its run stream and ignores stale callbacks', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  const profile = { name: 'local' };
+  globalThis.fetch = async (url, init) => new Response(JSON.stringify(url === '/api/profiles'
+    ? { config_path: '/profiles.yaml', selected: 'local', profiles: [profile] }
+    : init.method === 'PUT'
+      ? { config_path: '/profiles.yaml', selected: 'local', profiles: [profile] }
+      : { run_id: 'run-new' }), { status: 200 });
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = { ...initialState, profiles: [profile], selected: profile };
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+  await app.loadProfiles();
+  await app.startApply();
+
+  await app.updateProfile('local', { name: 'local' });
+  assert.equal(streams[0].closed, true);
+  streams[0].onmessage({ data: JSON.stringify({ type: 'done', status: 'applied' }) });
+  streams[0].onerror();
+  streams[0].onopen();
+
+  assert.equal(state.run, null);
+  assert.deepEqual(state.runEvents, []);
+  assert.equal(state.runConnection, null);
+});
+
 test('loadSettings records API error and clears its busy flag', async (t) => {
   const originalFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = originalFetch; });

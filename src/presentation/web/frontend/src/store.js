@@ -47,6 +47,7 @@ export function actions(dispatch) {
   let closeRunStream = null;
   let runStreamGeneration = 0;
   let runLookupGeneration = 0;
+  let selectedProfileName = null;
   const set = (patch) => dispatch({ type: 'set', patch });
   const closeActiveRunStream = () => {
     runStreamGeneration += 1;
@@ -76,7 +77,13 @@ export function actions(dispatch) {
     set({ error: '' });
     try {
       const data = await method(path, payload);
+      if (operation !== 'create' && oldName === selectedProfileName) {
+        runLookupGeneration += 1;
+        dispatch({ type: 'busy', key: 'run', on: false });
+        closeActiveRunStream();
+      }
       dispatch({ type: 'profileMutation', data, operation, oldName });
+      selectedProfileName = data.selected;
       return { ok: true };
     } catch (error) {
       const message = error?.message || String(error);
@@ -115,10 +122,12 @@ export function actions(dispatch) {
     loadProfiles: () => request('profiles', async () => {
       const data = await api.get('/profiles');
       saveProfiles(data);
+      selectedProfileName = data.selected;
       return data;
     }),
     selectProfile: (name) => request('profile', async () => {
       const data = await api.post(`/profiles/${encodeURIComponent(name)}/select`, {});
+      selectedProfileName = data.selected;
       runLookupGeneration += 1;
       dispatch({ type: 'busy', key: 'run', on: false });
       closeActiveRunStream();
