@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+import os
+from typing import TYPE_CHECKING
+
+import pytest
 
 from domain.models import ConnectionInfo, Profile
 from infrastructure.config.yaml_loader import ProfileLoader
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def _make_profile(name: str, src_host: str = "src", tgt_host: str = "tgt") -> Profile:
@@ -71,3 +77,25 @@ def test_roundtrip_preserves_unicode(tmp_path: Path) -> None:
 
     loaded = loader.load()
     assert loaded[0].name == "dev → staging"
+
+
+def test_save_preserves_original_when_replace_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config_file = tmp_path / "profiles.yaml"
+    loader = ProfileLoader(config_file)
+    original = _make_profile("original")
+    loader.save([original])
+    original_bytes = config_file.read_bytes()
+
+    def fail_replace(src: Path, dst: Path) -> None:
+        raise OSError("replacement failed")
+
+    monkeypatch.setattr(os, "replace", fail_replace)
+    try:
+        with pytest.raises(OSError, match="replacement failed"):
+            loader.save([_make_profile("replacement")])
+    finally:
+        assert loader.load() == [original]
+        assert config_file.read_bytes() == original_bytes
+        assert list(tmp_path.iterdir()) == [config_file]
