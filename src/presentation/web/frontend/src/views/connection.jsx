@@ -43,6 +43,7 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
   const [testResult, setTestResult] = useState(null);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [deleteError, setDeleteError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const mutationBusy = Boolean(busy.profileMutation || applyBusy);
   const options = selected ? [
@@ -111,7 +112,7 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
                   <td>{profile.source.database} → {profile.target.database}</td>
                   <td>
                     <button type="button" className="btn" aria-label={`Edit ${profile.name}`} disabled={mutationBusy} onClick={() => { setFieldErrors({}); setEditing({ profile }); }}>Edit</button>{' '}
-                    <button type="button" className="btn danger" aria-label={`Delete ${profile.name}`} disabled={mutationBusy} onClick={() => setDeleting(profile.name)}>Delete</button>{' '}
+                    <button type="button" className="btn danger" aria-label={`Delete ${profile.name}`} disabled={mutationBusy} onClick={() => { setDeleteError(''); setDeleting(profile.name); }}>Delete</button>{' '}
                     <button
                       type="button"
                       className="btn profile-switch"
@@ -141,8 +142,9 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
         }}
       />}
       {deleting && <Modal title="Delete profile" onClose={() => { if (!mutationBusy) setDeleting(null); }}
-        footer={<><button type="button" className="btn" disabled={mutationBusy} onClick={() => setDeleting(null)}>cancel</button><button type="button" className="btn danger" disabled={mutationBusy} onClick={async () => { const result = await onDeleteProfile(deleting); if (result?.ok) setDeleting(null); }}>delete profile</button></>}>
+        footer={<><button type="button" className="btn" disabled={mutationBusy} onClick={() => setDeleting(null)}>cancel</button><button type="button" className="btn danger" disabled={mutationBusy} onClick={async () => { const result = await onDeleteProfile(deleting); if (result?.ok) setDeleting(null); else setDeleteError(result?.error || 'Could not delete profile.'); }}>delete profile</button></>}>
         <p>Delete profile <strong>{deleting}</strong>? This cannot be undone.</p>
+        {deleteError && <p className="note err" role="alert">{deleteError}</p>}
       </Modal>}
     </div>
   );
