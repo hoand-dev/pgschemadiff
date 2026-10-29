@@ -134,3 +134,29 @@ test('route change removes an open confirmation for the previous run', () => {
     stateIndex = 0;
   }
 });
+
+test('returning to base apply closes confirmation opened on a run route', () => {
+  stateIndex = 0;
+  stateOverrides = [5000, 0, true, 'run-a'];
+  try {
+    const markup = renderToStaticMarkup(React.createElement(modalModule.exports.ApplyView, {
+      routeId: null,
+      migration: null,
+      bundle: { id: 'bundle-1', slug: 'bundle', overall_max_risk: 'SAFE', units: [], has_blocked: false },
+      selected: null,
+      settings: null,
+      run: { run_id: 'run-a', finished: true },
+      runEvents: [],
+      busy: {},
+      onLoadBundle: () => {},
+      onStartApply: () => {},
+      onCancelRun: () => {},
+      onStreamRun: () => {},
+    }));
+
+    assert.doesNotMatch(markup, /Confirm apply/);
+  } finally {
+    stateOverrides = null;
+    stateIndex = 0;
+  }
+});

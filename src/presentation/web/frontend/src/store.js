@@ -124,7 +124,10 @@ export function actions(dispatch) {
       streamedRunId = null;
       set({ run: null, runEvents: [] });
       return request('run', async () => {
-        const run = await api.get(`/apply/${encodeURIComponent(id)}`);
+        const run = await api.get(`/apply/${encodeURIComponent(id)}`).catch((error) => {
+          if (error?.message === 'Not found.') throw new Error('Run not found.');
+          throw error;
+        });
         if (lookup !== runLookupGeneration) return null;
         attachRunStream(id, false, run);
         return run;

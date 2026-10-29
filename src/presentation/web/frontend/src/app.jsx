@@ -192,11 +192,8 @@ export function App() {
   const changes = comparison?.changes || [];
   const unknownDiff = route.view === 'diff' && route.id && comparison
     && !changes.some((change) => change.delta_id === route.id);
-  const missingApplyRun = route.view === 'apply' && route.id && state.error === 'Not found.'
-    && !state.busy.run && !state.run;
   const staleDiffNotFound = state.error === 'Not found.'
-    && (route.view !== 'diff' || unknownDiff)
-    && !missingApplyRun;
+    && (route.view !== 'diff' || unknownDiff);
   const selectedChange = route.view === 'diff' && route.id && (state.diff?.qualified_name
     || changes.find((change) => change.delta_id === route.id)?.qualified_name
     || route.id);

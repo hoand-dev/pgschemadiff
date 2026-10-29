@@ -90,6 +90,28 @@ test('unknown run error remains visible on an apply route', (t) => {
   globalThis.window = { location: { pathname: '/apply/missing-run', search: '' } };
   globalThis.localStorage = { getItem: () => null };
   globalThis.PopStateEvent = class {};
+  reducerStateOverride = { error: 'Run not found.', busy: {}, run: null };
+  t.after(() => {
+    globalThis.window = originals.window;
+    globalThis.localStorage = originals.localStorage;
+    globalThis.PopStateEvent = originals.PopStateEvent;
+    reducerStateOverride = null;
+  });
+
+  const markupText = collectText(appModule.exports.App());
+
+  assert.match(markupText, /Run not found\./);
+});
+
+test('stale generic Not found error is not presented as a missing apply run', (t) => {
+  const originals = {
+    window: globalThis.window,
+    localStorage: globalThis.localStorage,
+    PopStateEvent: globalThis.PopStateEvent,
+  };
+  globalThis.window = { location: { pathname: '/apply/run-a', search: '' } };
+  globalThis.localStorage = { getItem: () => null };
+  globalThis.PopStateEvent = class {};
   reducerStateOverride = { error: 'Not found.', busy: {}, run: null };
   t.after(() => {
     globalThis.window = originals.window;
@@ -100,5 +122,5 @@ test('unknown run error remains visible on an apply route', (t) => {
 
   const markupText = collectText(appModule.exports.App());
 
-  assert.match(markupText, /Not found\./);
+  assert.doesNotMatch(markupText, /Not found\./);
 });

@@ -187,7 +187,7 @@ test('streamRun validates replay IDs and reports unknown runs without opening a 
   assert.equal(streams.length, 1);
   assert.equal(state.run, null);
   assert.equal(state.runEvents.length, 0);
-  assert.equal(state.error, 'Not found.');
+  assert.equal(state.error, 'Run not found.');
 });
 
 test('late run lookup cannot replace the run for the current route', async (t) => {
