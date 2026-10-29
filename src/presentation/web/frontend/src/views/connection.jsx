@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Modal } from '../modals.jsx';
+import { ProfileModal } from './profile-modal.jsx';
 
 function ConnectionCard({ role, profile, connection, status }) {
   const accent = role === 'source' ? 'var(--blue)' : 'var(--peach)';
@@ -37,8 +39,12 @@ function ConnectionRow({ label, value, accent }) {
   );
 }
 
-export function ConnectionView({ selected, profiles = [], configPath, busy = {}, onTest, onCompare, onSelectProfile }) {
+export function ConnectionView({ selected, profiles = [], configPath, busy = {}, onTest, onCompare, onSelectProfile, onCreateProfile, onUpdateProfile, onDeleteProfile, applyBusy = false }) {
   const [testResult, setTestResult] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const mutationBusy = Boolean(busy.profileMutation || applyBusy);
   const options = selected ? [
     ['Include schemas', selected.schemas.join(', ')],
     ['Mode', selected.mode],
@@ -93,9 +99,9 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
       )}
 
       <div className="panel">
-        <div className="panel-title"><span>Saved profiles</span><span className="dim" style={{ fontSize: 11 }}>{configPath}</span></div>
+        <div className="panel-title"><span>Saved profiles</span><span className="dim" style={{ fontSize: 11 }}>{configPath}</span><button type="button" className="btn" aria-label="Add profile" disabled={mutationBusy} onClick={() => { setFieldErrors({}); setEditing({ profile: null }); }}>Add profile</button></div>
         <table className="tui-table">
-          <thead><tr><th>Name</th><th>Source → Target</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Source → Target</th><th>Actions</th></tr></thead>
           <tbody>
             {profiles.map((profile, index) => {
               const current = profile.name === selected?.name;
@@ -104,10 +110,12 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
                   <td className={current ? 'accent' : ''}>{profile.name}</td>
                   <td>{profile.source.database} → {profile.target.database}</td>
                   <td>
+                    <button type="button" className="btn" aria-label={`Edit ${profile.name}`} disabled={mutationBusy} onClick={() => { setFieldErrors({}); setEditing({ profile }); }}>Edit</button>{' '}
+                    <button type="button" className="btn danger" aria-label={`Delete ${profile.name}`} disabled={mutationBusy} onClick={() => setDeleting(profile.name)}>Delete</button>{' '}
                     <button
                       type="button"
                       className="btn profile-switch"
-                      disabled={current || busy.profile}
+                      disabled={current || busy.profile || mutationBusy}
                       onClick={() => onSelectProfile(profile.name)}
                     >
                       switch
@@ -120,6 +128,22 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
           </tbody>
         </table>
       </div>
+      {editing && <ProfileModal
+        profile={editing.profile} fieldErrors={fieldErrors} busy={mutationBusy}
+        onClose={() => { if (!mutationBusy) setEditing(null); }}
+        onSave={async (payload) => {
+          setFieldErrors({});
+          const result = editing.profile
+            ? await onUpdateProfile(editing.profile.name, payload)
+            : await onCreateProfile(payload);
+          if (result?.fieldErrors) setFieldErrors(result.fieldErrors);
+          return result;
+        }}
+      />}
+      {deleting && <Modal title="Delete profile" onClose={() => { if (!mutationBusy) setDeleting(null); }}
+        footer={<><button type="button" className="btn" disabled={mutationBusy} onClick={() => setDeleting(null)}>cancel</button><button type="button" className="btn danger" disabled={mutationBusy} onClick={async () => { const result = await onDeleteProfile(deleting); if (result?.ok) setDeleting(null); }}>delete profile</button></>}>
+        <p>Delete profile <strong>{deleting}</strong>? This cannot be undone.</p>
+      </Modal>}
     </div>
   );
 }

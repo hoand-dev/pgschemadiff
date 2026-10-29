@@ -40,6 +40,17 @@ function findApplyView(element) {
   return null;
 }
 
+function findConnectionView(element) {
+  if (!element || typeof element !== 'object') return null;
+  if (element.type?.name === 'ConnectionView') return element;
+  const children = element.props?.children;
+  for (const child of Array.isArray(children) ? children : [children]) {
+    const match = findConnectionView(child);
+    if (match) return match;
+  }
+  return null;
+}
+
 function collectText(element) {
   if (element == null || typeof element === 'boolean') return '';
   if (typeof element === 'string' || typeof element === 'number') return String(element);
@@ -123,4 +134,28 @@ test('stale generic Not found error is not presented as a missing apply run', (t
   const markupText = collectText(appModule.exports.App());
 
   assert.doesNotMatch(markupText, /Not found\./);
+});
+
+test('connection view receives profile mutation actions and apply guard', (t) => {
+  const originals = {
+    window: globalThis.window,
+    localStorage: globalThis.localStorage,
+    PopStateEvent: globalThis.PopStateEvent,
+  };
+  globalThis.window = { location: { pathname: '/connection', search: '' } };
+  globalThis.localStorage = { getItem: () => null };
+  globalThis.PopStateEvent = class {};
+  reducerStateOverride = { busy: {}, run: { finished: false } };
+  t.after(() => {
+    globalThis.window = originals.window;
+    globalThis.localStorage = originals.localStorage;
+    globalThis.PopStateEvent = originals.PopStateEvent;
+    reducerStateOverride = null;
+  });
+
+  const view = findConnectionView(appModule.exports.App());
+  assert.equal(typeof view.props.onCreateProfile, 'function');
+  assert.equal(typeof view.props.onUpdateProfile, 'function');
+  assert.equal(typeof view.props.onDeleteProfile, 'function');
+  assert.equal(view.props.applyBusy, true);
 });

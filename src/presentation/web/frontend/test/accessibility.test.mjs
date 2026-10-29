@@ -40,6 +40,16 @@ const modalModule = await load('src/modals.jsx', modalReact);
 const chromeModule = await load('src/chrome.jsx');
 const historyModule = await load('src/views/history.jsx');
 const connectionModule = await load('src/views/connection.jsx');
+let profileState = [];
+let profileStateIndex = 0;
+const profileModalModule = await load('src/views/profile-modal.jsx', {
+  ...modalReact,
+  useState: (initial) => {
+    const index = profileStateIndex++;
+    if (!(index in profileState)) profileState[index] = typeof initial === 'function' ? initial() : initial;
+    return [profileState[index], (value) => { profileState[index] = typeof value === 'function' ? value(profileState[index]) : value; }];
+  },
+});
 
 test('modal exposes dialog semantics, traps focus, restores focus and closes on Escape', () => {
   const originalDocument = globalThis.document;
@@ -150,4 +160,93 @@ test('saved profile switch actions stay visible and disable the active profile',
   assert.equal(switchButtons.length, 2);
   assert.equal(switchButtons[0][1], ' disabled=""');
   assert.equal(switchButtons[1][1], '');
+});
+
+test('saved profiles expose CRUD actions without changing active chip behavior', () => {
+  const selected = {
+    name: 'development',
+    source: { display: 'postgres://reader@localhost/dev', host: 'localhost', database: 'dev', user: 'reader' },
+    target: { display: 'postgres://writer@localhost/prod', host: 'localhost', database: 'prod', user: 'writer' },
+    schemas: ['public'], mode: 'schema-only', ignore_patterns: [],
+  };
+  const markup = renderToStaticMarkup(React.createElement(connectionModule.ConnectionView, {
+    selected, profiles: [selected], onSelectProfile: () => {},
+  }));
+
+  assert.match(markup, /aria-label="Add profile"/);
+  assert.match(markup, /aria-label="Edit development"/);
+  assert.match(markup, /aria-label="Delete development"/);
+  assert.match(markup, /disabled=""/);
+});
+
+test('profile form exposes labeled connection fields, empty secrets, and inline errors', () => {
+  profileState = [];
+  profileStateIndex = 0;
+  const element = profileModalModule.ProfileModal({
+    profile: {
+      name: 'development', mode: 'data-only', schemas: ['public'], ignore_patterns: [],
+      source: { host: 'localhost', port: 5432, database: 'dev', user: 'reader' },
+      target: { host: 'localhost', port: 5433, database: 'prod', user: 'writer' },
+    },
+    fieldErrors: { 'source.port': 'Invalid port' }, onSave: async () => ({ ok: true }), onClose: () => {},
+  });
+  const markup = renderToStaticMarkup(element);
+
+  assert.match(markup, /role="dialog"/);
+  assert.match(markup, /for="profile-source-host"/);
+  assert.match(markup, /for="profile-target-host"/);
+  assert.match(markup, /type="password"[^>]*value=""/);
+  assert.match(markup, /Clear source password/);
+  assert.match(markup, /Clear target password/);
+  assert.match(markup, /Invalid port/);
+  assert.match(markup, /Select schema-only to save/);
+});
+
+test('failed profile save keeps dialog open and submits trimmed line values', async () => {
+  profileState = [];
+  profileStateIndex = 0;
+  let submitted;
+  let closed = false;
+  const props = {
+    profile: null, onSave: async (payload) => { submitted = payload; return { ok: false, error: 'Save failed' }; },
+    onClose: () => { closed = true; },
+  };
+  const findInput = (element, id) => {
+    if (!element || typeof element !== 'object') return null;
+    if (Array.isArray(element)) {
+      for (const child of element) {
+        const found = findInput(child, id);
+        if (found) return found;
+      }
+      return null;
+    }
+    if (element.props?.id === id) return element;
+    const children = element.props?.children;
+    for (const child of Array.isArray(children) ? children : [children]) {
+      const found = findInput(child, id);
+      if (found) return found;
+    }
+    return null;
+  };
+  profileStateIndex = 0;
+  let element = profileModalModule.ProfileModal(props);
+  findInput(element, 'profile-name').props.onChange({ target: { value: '  staging  ' } });
+  findInput(element, 'profile-schemas').props.onChange({ target: { value: ' public \n\n billing  ' } });
+  findInput(element, 'profile-source-password').props.onChange({ target: { value: 'secret' } });
+  profileStateIndex = 0;
+  element = profileModalModule.ProfileModal(props);
+  const form = element.props.children;
+  await form.props.onSubmit({ preventDefault() {} });
+  profileStateIndex = 0;
+  element = profileModalModule.ProfileModal(props);
+
+  assert.equal(closed, false);
+  assert.equal(submitted.name, 'staging');
+  assert.equal(submitted.mode, 'schema-only');
+  assert.deepEqual(submitted.schemas, ['public', 'billing']);
+  assert.deepEqual(submitted.ignore_patterns, []);
+  assert.equal(submitted.source.port, 5432);
+  assert.equal(submitted.source.password, 'secret');
+  assert.equal(findInput(element, 'profile-name').props.value, '  staging  ');
+  assert.equal(findInput(element, 'profile-schemas').props.value, ' public \n\n billing  ');
 });

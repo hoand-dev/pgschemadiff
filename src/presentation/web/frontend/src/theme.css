@@ -594,6 +594,21 @@ html, body {
 }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--mauve); }
 .field .help { color: var(--overlay0); font-size: 11px; }
+.profile-form-grid,
+.profile-connection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+}
+.profile-connection { min-width: 0; }
+.profile-connection h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; color: var(--subtext0); }
+.profile-connection .field { min-width: 0; }
+.profile-connection input { min-width: 0; }
+.profile-connection input[aria-invalid="true"],
+.profile-form-grid input[aria-invalid="true"] { border-color: var(--red); }
+.profile-form-grid textarea { min-height: 80px; resize: vertical; }
+.modal { max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); }
+.modal-body { min-height: 0; }
 
 .toggle {
   display: inline-flex;

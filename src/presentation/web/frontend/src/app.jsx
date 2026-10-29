@@ -283,6 +283,10 @@ export function App() {
                 profiles={state.profiles || []}
                 configPath={state.configPath}
                 busy={state.busy}
+                applyBusy={Boolean(state.run && !state.run.finished)}
+                onCreateProfile={appActions.createProfile}
+                onUpdateProfile={appActions.updateProfile}
+                onDeleteProfile={appActions.deleteProfile}
                 onTest={() => state.selected && appActions.testProfile(state.selected.name)}
                 onCompare={async () => {
                   const result = await appActions.compare();
