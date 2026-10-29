@@ -309,7 +309,7 @@ export function App() {
                 onNavigate={(view) => navigate(view)}
               />}
               {route.view === 'migration' && <MigrationView migration={state.migration} busy={state.busy} onGenerate={appActions.generate} onWriteBundle={appActions.writeBundle} />}
-              {route.view === 'apply' && <ApplyView routeId={route.id} migration={state.migration} bundle={state.bundle} selected={state.selected} settings={state.settings} run={state.run} runEvents={state.runEvents} busy={state.busy} onLoadBundle={appActions.loadBundle} onStartApply={applyFromView} onCancelRun={appActions.cancelRun} onStreamRun={appActions.streamRun} />}
+              {route.view === 'apply' && <ApplyView routeId={route.id} migration={state.migration} bundle={state.bundle} selected={state.selected} settings={state.settings} run={state.run} runEvents={state.runEvents} runConnection={state.runConnection} busy={state.busy} onLoadBundle={appActions.loadBundle} onStartApply={applyFromView} onCancelRun={appActions.cancelRun} onStreamRun={appActions.streamRun} />}
               {route.view === 'history' && <HistoryView history={state.history} busy={state.busy} onLoad={appActions.loadHistory} />}
               {route.view === 'settings' && <SettingsView settings={state.settings} selected={state.selected} configPath={state.configPath} theme={theme} onTheme={setTheme} />}
             </div>

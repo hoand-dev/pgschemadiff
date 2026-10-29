@@ -231,13 +231,20 @@ html, body {
 .tree-row {
   display: flex;
   align-items: center;
+  width: 100%;
   padding: 1px 10px 1px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   gap: 4px;
   cursor: pointer;
   white-space: nowrap;
   position: relative;
 }
 .tree-row:hover { background: var(--surface0); }
+.tree-row:focus-visible { outline: 1px solid var(--mauve); outline-offset: -1px; }
 .tree-row.selected { background: var(--surface1); }
 .tree-row.selected::before {
   content: '';
@@ -273,6 +280,17 @@ html, body {
 .tree-row.indent-3 { padding-left: 30px; }
 .tree-row.indent-4 { padding-left: 44px; }
 .tree-row.indent-5 { padding-left: 58px; }
+
+.history-run-select {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.history-run-select:focus-visible { outline: 1px solid var(--mauve); outline-offset: 2px; }
 
 .change-mark {
   display: inline-block;

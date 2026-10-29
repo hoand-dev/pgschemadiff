@@ -3,7 +3,7 @@ import { api, streamRun } from './api.js';
 export const initialState = {
   profiles: null, selected: null, configPath: '',
   comparison: null, diff: null, migration: null, bundle: null,
-  run: null, runEvents: [], history: null, settings: null,
+  run: null, runEvents: [], runConnection: null, history: null, settings: null,
   busy: {}, status: '', error: '',
 };
 
@@ -20,6 +20,7 @@ export function reducer(state, action) {
       bundle: null,
       run: null,
       runEvents: [],
+      runConnection: null,
       history: null,
     };
     default: return state;
@@ -29,8 +30,15 @@ export function reducer(state, action) {
 export function actions(dispatch) {
   let streamedRunId = null;
   let closeRunStream = null;
+  let runStreamGeneration = 0;
   let runLookupGeneration = 0;
   const set = (patch) => dispatch({ type: 'set', patch });
+  const closeActiveRunStream = () => {
+    runStreamGeneration += 1;
+    closeRunStream?.();
+    closeRunStream = null;
+    streamedRunId = null;
+  };
   const request = async (key, operation, isCurrent = () => true) => {
     dispatch({ type: 'busy', key, on: true });
     set({ error: '' });
@@ -51,18 +59,23 @@ export function actions(dispatch) {
   const attachRunStream = (runId, reset = false, initialRun = null) => {
     if (!runId || (streamedRunId === runId && !reset)) return;
     const changedRun = streamedRunId !== runId;
-    closeRunStream?.();
+    closeActiveRunStream();
+    const generation = runStreamGeneration;
     streamedRunId = runId;
     if (reset || changedRun) set({ runEvents: [] });
     const run = initialRun || { run_id: runId, finished: false };
-    set({ run });
-    closeRunStream = streamRun(runId, (payload) => {
+    set({ run, runConnection: 'connecting' });
+    const closeStream = streamRun(runId, (payload) => {
+      if (generation !== runStreamGeneration) return;
       dispatch({ type: 'event', payload: { ...payload, receivedAt: Date.now() } });
       if (payload.type === 'done') {
-        set({ run: { ...run, finished: true, result: payload } });
-        closeRunStream?.();
+        set({ run: { ...run, finished: true, result: payload }, runConnection: 'closed' });
+        closeStream();
       }
+    }, (runConnection) => {
+      if (generation === runStreamGeneration) set({ runConnection });
     });
+    closeRunStream = closeStream;
   };
 
   return {
@@ -73,6 +86,9 @@ export function actions(dispatch) {
     }),
     selectProfile: (name) => request('profile', async () => {
       const data = await api.post(`/profiles/${encodeURIComponent(name)}/select`, {});
+      runLookupGeneration += 1;
+      dispatch({ type: 'busy', key: 'run', on: false });
+      closeActiveRunStream();
       dispatch({ type: 'profileChanged' });
       saveProfiles(data);
       return data;
@@ -119,10 +135,8 @@ export function actions(dispatch) {
     streamRun: (id) => {
       if (streamedRunId === id) return Promise.resolve(null);
       const lookup = ++runLookupGeneration;
-      closeRunStream?.();
-      closeRunStream = null;
-      streamedRunId = null;
-      set({ run: null, runEvents: [] });
+      closeActiveRunStream();
+      set({ run: null, runEvents: [], runConnection: null });
       return request('run', async () => {
         const run = await api.get(`/apply/${encodeURIComponent(id)}`).catch((error) => {
           if (error?.message === 'Not found.') throw new Error('Run not found.');

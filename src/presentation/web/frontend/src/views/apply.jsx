@@ -7,7 +7,7 @@ function eventDetails(event) {
     .map((key) => `${key}=${Array.isArray(event[key]) ? event[key].join('-') : event[key]}`).join(' ');
 }
 
-export function ApplyView({ routeId, migration, bundle, selected, settings, run, runEvents = [], busy = {}, onLoadBundle, onStartApply, onCancelRun, onStreamRun }) {
+export function ApplyView({ routeId, migration, bundle, selected, settings, run, runEvents = [], runConnection, busy = {}, onLoadBundle, onStartApply, onCancelRun, onStreamRun }) {
   const [lockTimeout, setLockTimeout] = useState(settings?.lock_timeout_ms_default ?? 5000);
   const [statementTimeout, setStatementTimeout] = useState(settings?.statement_timeout_ms_default ?? 0);
   const [confirm, setConfirm] = useState(false);
@@ -29,9 +29,15 @@ export function ApplyView({ routeId, migration, bundle, selected, settings, run,
   const units = useMemo(() => bundle?.units || [], [bundle]);
   const statusEvent = visibleEvents.find((event) => event.type === 'status');
   const terminal = visibleEvents.find((event) => event.type === 'done');
+  const connectionMessage = {
+    connecting: 'Connecting to live updates…',
+    connected: 'Live updates connected.',
+    reconnecting: 'Live updates interrupted; reconnecting…',
+  }[runConnection];
   const start = (dryRun, approved = false) => onStartApply({ dry_run: dryRun, approve_destructive: approved, lock_timeout_ms: Number(lockTimeout), statement_timeout_ms: Number(statementTimeout) });
   return <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
     <div className="section-h"><h2>Apply migration</h2>{loadingRun && <span className="crumb">Loading run…</span>}{visibleRun?.run_id && <span className="crumb">run {visibleRun.run_id}</span>}</div>
+    {visibleRun && connectionMessage && <div className={`note ${runConnection === 'reconnecting' ? 'err' : ''}`} role="status" aria-live="polite">{connectionMessage}</div>}
     {bundle && <>
       <div className="panel"><div className="panel-title">Validated bundle</div><div style={{ padding: 10 }}>{bundle.id} · {bundle.slug} · {bundle.overall_max_risk || '—'} · {units.length} units</div></div>
       <div className="panel"><div className="panel-title">Options</div><div style={{ padding: 10, display: 'flex', gap: 12 }}>

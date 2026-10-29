@@ -50,4 +50,5 @@ test('renders null side-by-side values as absent', () => {
   }));
 
   assert.match(markup, /comment: absent/);
+  assert.match(markup, /comment: present/);
 });

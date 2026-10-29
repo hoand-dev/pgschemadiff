@@ -1,11 +1,59 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function Modal({ title, onClose, children, footer, width = 640 }) {
+  const dialogRef = useRef(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const previousFocus = document.activeElement;
+    const dialog = dialogRef.current;
+    const focusable = dialog.querySelectorAll(FOCUSABLE);
+    (focusable[0] || dialog).focus();
+    return () => previousFocus?.focus();
+  }, []);
+
+  const handleKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const dialog = dialogRef.current;
+    const focusable = dialog.querySelectorAll(FOCUSABLE);
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first) {
+      event.preventDefault();
+      dialog.focus();
+    } else if (event.shiftKey && (event.target === first || event.target === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (event.target === last || event.target === dialog)) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" style={{ width }} onClick={(event) => event.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="modal"
+        style={{ width }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="modal-head">
-          <span className="title">{title}</span>
+          <span className="title" id={titleId}>{title}</span>
           <button
             type="button"
             className="x"

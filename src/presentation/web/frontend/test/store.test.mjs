@@ -11,12 +11,13 @@ test('profileChanged clears data scoped to the prior profile', async () => {
     bundle: { id: 'bundle-1' },
     run: { run_id: 'run-1' },
     runEvents: [{ type: 'RunStarted' }],
+    runConnection: 'reconnecting',
     history: { runs: [] },
   };
 
   const next = reducer(previous, { type: 'profileChanged' });
 
-  for (const key of ['comparison', 'diff', 'migration', 'bundle', 'run', 'history']) {
+  for (const key of ['comparison', 'diff', 'migration', 'bundle', 'run', 'runConnection', 'history']) {
     assert.equal(next[key], null, `${key} cleared`);
   }
   assert.deepEqual(next.runEvents, []);
@@ -159,6 +160,70 @@ test('startApply and route replay share one event stream per run', async (t) => 
   assert.equal(typeof state.runEvents[0].receivedAt, 'number');
 });
 
+test('streamRun reports reconnecting and lets EventSource retry natively', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    run_id: 'run-1', finished: false, dry_run: false,
+  }), { status: 200 });
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+
+  await actions(dispatch).streamRun('run-1');
+  assert.equal(state.runConnection, 'connecting');
+  streams[0].onopen();
+  assert.equal(state.runConnection, 'connected');
+  streams[0].onerror();
+  assert.equal(state.runConnection, 'reconnecting');
+  assert.equal(streams[0].closed, undefined);
+  streams[0].onopen();
+  assert.equal(state.runConnection, 'connected');
+});
+
+test('late EventSource events cannot overwrite the current run or close its stream', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = async (url) => {
+    const runId = url.endsWith('/run-a') ? 'run-a' : 'run-b';
+    return new Response(JSON.stringify({ run_id: runId, finished: false }), { status: 200 });
+  };
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+
+  await app.streamRun('run-a');
+  await app.streamRun('run-b');
+  assert.equal(state.run.run_id, 'run-b');
+  assert.equal(state.runConnection, 'connecting');
+
+  streams[0].onerror();
+
+  assert.equal(state.runConnection, 'connecting');
+
+  streams[0].onmessage({ data: JSON.stringify({ type: 'done', status: 'applied' }) });
+
+  assert.equal(state.run.run_id, 'run-b');
+  assert.equal(state.runConnection, 'connecting');
+  assert.deepEqual(state.runEvents, []);
+  assert.equal(streams[1].closed, undefined);
+});
+
 test('streamRun validates replay IDs and reports unknown runs without opening a stream', async (t) => {
   const originalFetch = globalThis.fetch;
   const originalEventSource = globalThis.EventSource;
@@ -241,6 +306,75 @@ test('late run lookup cannot replace the run for the current route', async (t) =
   assert.equal(state.run.run_id, 'run-b');
   assert.equal(streams.length, 1);
   assert.equal(streams[0].url, '/api/apply/run-b/events');
+});
+
+test('profile change invalidates pending run lookup and clears its busy state', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  let resolveLookup;
+  const streams = [];
+  const profile = { name: 'next' };
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = (url) => url === '/api/apply/run-old'
+    ? new Promise((resolve) => { resolveLookup = resolve; })
+    : Promise.resolve(new Response(JSON.stringify({
+      profiles: [profile], selected: profile.name, config_path: '/profiles.yaml',
+    }), { status: 200 }));
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+  const lookup = app.streamRun('run-old');
+  assert.equal(state.busy.run, true);
+
+  await app.selectProfile('next');
+
+  assert.equal(state.busy.run, false);
+  resolveLookup(new Response(JSON.stringify({ run_id: 'run-old', finished: false }), { status: 200 }));
+  await lookup;
+
+  assert.equal(state.busy.run, false);
+  assert.equal(state.run, null);
+  assert.equal(streams.length, 0);
+});
+
+test('profile change ignores callbacks from its previously attached run stream', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalEventSource = globalThis.EventSource;
+  const profile = { name: 'next' };
+  const streams = [];
+  t.after(() => { globalThis.fetch = originalFetch; globalThis.EventSource = originalEventSource; });
+  globalThis.fetch = async (url) => url === '/api/apply/run-old'
+    ? new Response(JSON.stringify({ run_id: 'run-old', finished: false }), { status: 200 })
+    : new Response(JSON.stringify({
+      profiles: [profile], selected: profile.name, config_path: '/profiles.yaml',
+    }), { status: 200 });
+  globalThis.EventSource = class {
+    constructor(url) { this.url = url; streams.push(this); }
+    close() { this.closed = true; }
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+
+  await app.streamRun('run-old');
+  await app.selectProfile('next');
+
+  assert.equal(streams[0].closed, true);
+  streams[0].onmessage({ data: JSON.stringify({ type: 'done', status: 'applied' }) });
+  streams[0].onerror();
+  streams[0].onopen();
+
+  assert.equal(state.run, null);
+  assert.deepEqual(state.runEvents, []);
+  assert.equal(state.runConnection, null);
 });
 
 test('starting a run invalidates any pending route replay lookup', async (t) => {

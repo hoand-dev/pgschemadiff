@@ -13,8 +13,10 @@ export const api = {
   get: (path) => call('GET', path),
   post: (path, body = {}) => call('POST', path, body),
 };
-export function streamRun(runId, onEvent) {
+export function streamRun(runId, onEvent, onConnectionChange = () => {}) {
   const source = new EventSource(`/api/apply/${encodeURIComponent(runId)}/events`);
+  source.onopen = () => onConnectionChange('connected');
+  source.onerror = () => onConnectionChange('reconnecting');
   source.onmessage = (message) => {
     const payload = JSON.parse(message.data);
     onEvent(payload);

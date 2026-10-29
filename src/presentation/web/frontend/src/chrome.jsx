@@ -102,7 +102,13 @@ export function TreeNode({ node, depth, expanded, setExpanded, selected, onSelec
 
   return (
     <>
-      <div className={`tree-row indent-${depth} ${isSelected ? 'selected' : ''}`} onClick={click}>
+      <button
+        type="button"
+        className={`tree-row indent-${depth} ${isSelected ? 'selected' : ''}`}
+        aria-expanded={hasChildren ? isOpen : undefined}
+        aria-current={isSelected ? 'true' : undefined}
+        onClick={click}
+      >
         <span className="tw-caret">{hasChildren ? (isOpen ? '▾' : '▸') : ''}</span>
         <StatusGlyph status={node.status} />
         {icon && <span className={`tw-icon ${iconCls}`}>{icon}</span>}
@@ -117,7 +123,7 @@ export function TreeNode({ node, depth, expanded, setExpanded, selected, onSelec
           <span className="dim" style={{ marginLeft: 6, fontSize: 11 }}>{node.children.length}</span>
         )}
         <TreeBadges badge={node.badge} />
-      </div>
+      </button>
       {isOpen && hasChildren && node.children.map((child, index) => (
         <TreeNode
           key={`${child.type}-${child.name}-${index}`}

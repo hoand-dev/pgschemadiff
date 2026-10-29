@@ -160,3 +160,24 @@ test('returning to base apply closes confirmation opened on a run route', () => 
     stateIndex = 0;
   }
 });
+
+test('shows live-update reconnect status for an active run', () => {
+  const markup = renderToStaticMarkup(React.createElement(applyModule.exports.ApplyView, {
+    routeId: 'run-1',
+    migration: null,
+    bundle: null,
+    selected: null,
+    settings: null,
+    run: { run_id: 'run-1', finished: false },
+    runEvents: [],
+    runConnection: 'reconnecting',
+    busy: {},
+    onLoadBundle: () => {},
+    onStartApply: () => {},
+    onCancelRun: () => {},
+    onStreamRun: () => {},
+  }));
+
+  assert.match(markup, /role="status"/);
+  assert.match(markup, /Live updates interrupted; reconnecting/);
+});
