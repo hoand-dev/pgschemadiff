@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,9 +23,10 @@ from infrastructure.postgres.inspector import PgCatalogInspector
 from infrastructure.postgres.pool import Pool
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
+    from collections.abc import AsyncIterator, Awaitable, Callable
     from contextlib import AbstractAsyncContextManager
 
+    from application.diff.ignore import IgnoreRules
     from application.diff.renames import RenameAnnotations
     from application.migration.ports import (
         BundleReader,
@@ -38,7 +38,17 @@ if TYPE_CHECKING:
     from domain.ports import SchemaInspector
 
 _POOL_OPEN_TIMEOUT = 5.0
-CompareCallable = Callable[[str, str, list[str] | None], Awaitable[SchemaComparisonResult]]
+
+
+class CompareCallable(Protocol):
+    def __call__(
+        self,
+        source_conninfo: str,
+        target_conninfo: str,
+        schemas: list[str] | None = None,
+        *,
+        ignore: IgnoreRules | None = None,
+    ) -> Awaitable[SchemaComparisonResult]: ...
 
 
 class InspectorScope(Protocol):
@@ -161,6 +171,7 @@ async def compare_conninfo(
     target_conninfo: str,
     schemas: list[str] | None = None,
     *,
+    ignore: IgnoreRules | None = None,
     renames: RenameAnnotations | None = None,
     on_phase: Callable[[str], None] | None = None,
 ) -> SchemaComparisonResult:
@@ -176,7 +187,7 @@ async def compare_conninfo(
             target = _PhasedInspector(
                 target_inspector, "inspect-target", on_phase, after_phase="compare"
             )
-        return await compare_schemas_with_snapshots(source, target, renames=renames)
+        return await compare_schemas_with_snapshots(source, target, renames=renames, ignore=ignore)
 
 
 async def check_connectivity(conninfo: str) -> None:

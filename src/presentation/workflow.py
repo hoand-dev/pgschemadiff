@@ -10,6 +10,7 @@ from psycopg import Error as PsycopgError
 
 from application.diff.compare_schemas import SchemaComparisonResult
 from application.diff.fingerprint import schema_fingerprint
+from application.diff.ignore import IgnoreRules
 from application.migration.apply import ApplyResult, apply_migration
 from application.migration.bundle import load_bundle
 from application.migration.generate import generate_migration
@@ -86,8 +87,8 @@ async def load_profiles(deps: TuiDependencies) -> list[Profile]:
         raise WorkflowError(MSG_PROFILES_FAILED) from error
 
 
-def check_profile_supported(profile: Profile) -> None:
-    if profile.ignore_patterns:
+def check_profile_supported(profile: Profile, *, allow_ignore_patterns: bool = False) -> None:
+    if profile.ignore_patterns and not allow_ignore_patterns:
         raise WorkflowError("unsupported profile filters")
     if profile.mode != "schema-only":
         raise WorkflowError("unsupported profile mode")
@@ -105,11 +106,19 @@ def comparison_error_message(error: Exception) -> str:
 
 async def compare_profile(deps: TuiDependencies, profile: Profile) -> SchemaComparisonResult:
     try:
-        current = await deps.compare(
-            profile.target.dsn(),
-            profile.source.dsn(),
-            profile.schemas or None,
-        )
+        if profile.ignore_patterns:
+            current = await deps.compare(
+                profile.target.dsn(),
+                profile.source.dsn(),
+                profile.schemas or None,
+                ignore=IgnoreRules(name_patterns=tuple(profile.ignore_patterns)),
+            )
+        else:
+            current = await deps.compare(
+                profile.target.dsn(),
+                profile.source.dsn(),
+                profile.schemas or None,
+            )
     except Exception as error:
         raise WorkflowError(comparison_error_message(error)) from error
     return SchemaComparisonResult(

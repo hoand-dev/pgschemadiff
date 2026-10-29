@@ -384,7 +384,7 @@ def _history_runs() -> tuple[MigrationHistoryRun, ...]:
 
 
 async def _no_compare(
-    _source: str, _target: str, _schemas: list[str] | None
+    _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
 ) -> SchemaComparisonResult:
     return _comparison()
 
@@ -1974,7 +1974,7 @@ async def test_new_comparison_and_profile_change_invalidate_migration_state(tmp_
     next_comparison = _comparison(_create_schema_delta(comment="new"))
 
     async def compare(
-        _source: str, _target: str, _schemas: list[str] | None
+        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         return next_comparison
 
@@ -2155,7 +2155,7 @@ async def test_history_load_does_not_cancel_running_comparison(tmp_path: Path) -
     comparison = _comparison()
 
     async def slow_compare(
-        _source: str, _target: str, _schemas: list[str] | None
+        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         await release.wait()
         return comparison

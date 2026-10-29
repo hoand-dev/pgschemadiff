@@ -195,12 +195,30 @@ def test_compare_stores_result_clears_migration_and_handles_missing_profile(
 
 @pytest.mark.unit
 def test_compare_returns_workflow_error_for_unsupported_profile(api_harness: ApiHarness) -> None:
-    profile = api_harness.profile.model_copy(update={"ignore_patterns": ["*.tmp"]})
+    profile = api_harness.profile.model_copy(update={"mode": "data-only"})
     api_harness.session.select_profile(profile)
 
     response = _post(api_harness.client, "/api/compare", {})
 
-    _assert_error(response, 400, "unsupported profile filters")
+    _assert_error(response, 400, "unsupported profile mode")
+
+
+@pytest.mark.unit
+def test_compare_accepts_profile_ignore_patterns(
+    api_harness: ApiHarness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile = api_harness.profile.model_copy(update={"ignore_patterns": ["temp_*"]})
+    api_harness.session.select_profile(profile)
+
+    async def compare_profile(*_args: object) -> object:
+        return object()
+
+    monkeypatch.setattr(workflow, "compare_profile", compare_profile)
+    monkeypatch.setattr(api, "comparison_json", lambda _session: {"changes": []})
+
+    response = _post(api_harness.client, "/api/compare", {})
+
+    assert response.status_code == 200
 
 
 @pytest.mark.unit

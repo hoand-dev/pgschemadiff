@@ -116,7 +116,7 @@ def dependencies(
     load_error: Exception | None = None,
 ) -> tuple[TuiDependencies, FakeProfileLoader]:
     async def no_compare(
-        _source: str, _target: str, _schemas: list[str] | None
+        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         return comparison()
 
@@ -241,7 +241,7 @@ async def test_test_both_stores_comparison_and_renders_snapshot_table_counts(
     calls: list[tuple[str, str, list[str] | None]] = []
 
     async def compare(
-        current: str, desired: str, schemas: list[str] | None
+        current: str, desired: str, schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         calls.append((current, desired, schemas))
         return result
@@ -281,7 +281,7 @@ async def test_test_both_maps_failures_to_generic_messages(
     tmp_path: Path, error: Exception, message: str
 ) -> None:
     async def compare(
-        _source: str, _target: str, _schemas: list[str] | None
+        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         raise error
 
@@ -301,7 +301,7 @@ async def test_ignore_patterns_block_comparison_before_connection(tmp_path: Path
     calls = 0
 
     async def compare(
-        _source: str, _target: str, _schemas: list[str] | None
+        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         nonlocal calls
         calls += 1
@@ -325,7 +325,7 @@ async def test_unsupported_profile_mode_blocks_comparison(tmp_path: Path) -> Non
     calls = 0
 
     async def compare(
-        _source: str, _target: str, _schemas: list[str] | None
+        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         nonlocal calls
         calls += 1
@@ -357,7 +357,7 @@ async def test_password_and_error_details_never_reach_ui_notifications_or_logs(
     logs = Mock()
 
     async def compare(
-        _source: str, _target: str, _schemas: list[str] | None
+        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
     ) -> SchemaComparisonResult:
         raise OperationalError(f"{error_host} {password}")
 

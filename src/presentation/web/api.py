@@ -308,7 +308,7 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
         if profile is None:
             return _error(workflow.MSG_NO_PROFILE)
         try:
-            workflow.check_profile_supported(profile)
+            workflow.check_profile_supported(profile, allow_ignore_patterns=True)
             with ctx.session.exclusive("compare"):
                 comparison = await workflow.compare_profile(ctx.deps, profile)
                 if ctx.session.selected_profile is not profile:

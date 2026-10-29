@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
     from pathlib import Path
 
+    from application.diff.ignore import IgnoreRules
     from application.migration.apply import ApplyEvent
     from application.migration.bundle import ValidatedBundle
     from application.migration.model import MigrationPlan
@@ -121,6 +122,31 @@ async def test_compare_profile_uses_target_as_current_side_and_relabels_snapshot
     result = await workflow.compare_profile(_dependencies(compare=compare), profile)
 
     assert calls == [(profile.target.dsn(), profile.source.dsn(), ["app"])]
+    assert result.source is source
+    assert result.target is target
+
+
+@pytest.mark.unit
+async def test_compare_profile_passes_ignore_patterns_and_retains_profile_direction() -> None:
+    source = Database(name="source")
+    target = Database(name="target")
+    received: list[IgnoreRules | None] = []
+
+    async def compare(
+        _source: str,
+        _target: str,
+        _schemas: list[str] | None,
+        *,
+        ignore: IgnoreRules | None = None,
+    ) -> SchemaComparisonResult:
+        received.append(ignore)
+        return SchemaComparisonResult(source=target, target=source, deltas=DeltaSet())
+
+    result = await workflow.compare_profile(
+        _dependencies(compare=compare), _profile(ignore_patterns=["temp_*"])
+    )
+
+    assert received[0].name_patterns == ("temp_*",)
     assert result.source is source
     assert result.target is target
 

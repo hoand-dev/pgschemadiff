@@ -10,6 +10,7 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
 
+from application.diff.ignore import IgnoreRules
 from application.diff.renames import RenameAnnotations
 from infrastructure.config.yaml_loader import ProfileLoader
 from infrastructure.fs.bundle_reader import FilesystemBundleReader
@@ -193,7 +194,7 @@ async def test_compare_conninfo_uses_inspector_scope_and_returns_comparison(
     inspectors = (source_inspector, target_inspector)
     sentinel = object()
     scope_calls: list[tuple[str, str, list[str] | None]] = []
-    comparison_calls: list[tuple[object, object, object | None]] = []
+    comparison_calls: list[tuple[object, object, object | None, IgnoreRules | None]] = []
 
     @asynccontextmanager
     async def fake_open_inspectors(
@@ -210,19 +211,23 @@ async def test_compare_conninfo_uses_inspector_scope_and_returns_comparison(
         target: object,
         *,
         renames: object | None = None,
+        ignore: IgnoreRules | None = None,
     ) -> object:
-        comparison_calls.append((source, target, renames))
+        comparison_calls.append((source, target, renames, ignore))
         return sentinel
 
     monkeypatch.setattr(composition, "open_inspectors", fake_open_inspectors)
     monkeypatch.setattr(composition, "compare_schemas_with_snapshots", fake_compare, raising=False)
     renames = RenameAnnotations()
 
-    result = await composition.compare_conninfo("source", "target", ["app"], renames=renames)
+    ignore = IgnoreRules(name_patterns=("temp_*",))
+    result = await composition.compare_conninfo(
+        "source", "target", ["app"], renames=renames, ignore=ignore
+    )
 
     assert result is sentinel
     assert scope_calls == [("source", "target", ["app"])]
-    assert comparison_calls == [(source_inspector, target_inspector, renames)]
+    assert comparison_calls == [(source_inspector, target_inspector, renames, ignore)]
 
 
 @pytest.mark.asyncio
@@ -259,8 +264,9 @@ async def test_compare_conninfo_reports_inspection_phases_in_order(
         target: FakeInspector,
         *,
         renames: object | None = None,
+        ignore: IgnoreRules | None = None,
     ) -> object:
-        _ = renames
+        _ = renames, ignore
         await source.inspect()
         await target.inspect()
         events.append("comparison")
