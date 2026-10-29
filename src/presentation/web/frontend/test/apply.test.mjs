@@ -21,6 +21,23 @@ new Function('require', 'module', 'exports', outputFiles[0].text)(
   applyModule,
   applyModule.exports,
 );
+let stateOverrides = null;
+let stateIndex = 0;
+const hookReact = {
+  useEffect: () => {},
+  useMemo: (factory) => factory(),
+  useState: (initial) => {
+    const index = stateIndex++;
+    return [stateOverrides?.[index] ?? (typeof initial === 'function' ? initial() : initial), () => {}];
+  },
+};
+const modalRequire = (id) => id === 'react' ? hookReact : require(id);
+const modalModule = { exports: {} };
+new Function('require', 'module', 'exports', outputFiles[0].text)(
+  modalRequire,
+  modalModule,
+  modalModule.exports,
+);
 
 test('shows replayed run progress, log and cancellation without bundle state', () => {
   const markup = renderToStaticMarkup(React.createElement(applyModule.exports.ApplyView, {
@@ -90,4 +107,30 @@ test('does not show or allow cancellation of prior route run while next lookup s
   assert.doesNotMatch(markup, /run run-a|cancel run|RunStarted/);
   const startButtons = markup.match(/<button[^>]*>(?:dry run|apply now)<\/button>/g);
   assert.ok(startButtons.every((button) => button.includes('disabled=""')));
+});
+
+test('route change removes an open confirmation for the previous run', () => {
+  stateIndex = 0;
+  stateOverrides = [5000, 0, true];
+  try {
+    const markup = renderToStaticMarkup(React.createElement(modalModule.exports.ApplyView, {
+      routeId: 'run-b',
+      migration: null,
+      bundle: { id: 'bundle-1', slug: 'bundle', overall_max_risk: 'SAFE', units: [], has_blocked: false },
+      selected: null,
+      settings: null,
+      run: { run_id: 'run-a', finished: false },
+      runEvents: [],
+      busy: {},
+      onLoadBundle: () => {},
+      onStartApply: () => {},
+      onCancelRun: () => {},
+      onStreamRun: () => {},
+    }));
+
+    assert.doesNotMatch(markup, /Confirm apply/);
+  } finally {
+    stateOverrides = null;
+    stateIndex = 0;
+  }
 });

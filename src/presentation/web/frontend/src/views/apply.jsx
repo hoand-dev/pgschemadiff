@@ -12,7 +12,10 @@ export function ApplyView({ routeId, migration, bundle, selected, settings, run,
   const [statementTimeout, setStatementTimeout] = useState(settings?.statement_timeout_ms_default ?? 0);
   const [confirm, setConfirm] = useState(false);
   useEffect(() => { if (migration?.written_path && !bundle) onLoadBundle(); }, [migration?.written_path, bundle, onLoadBundle]);
-  useEffect(() => { if (routeId) onStreamRun(routeId); }, [routeId, onStreamRun]);
+  useEffect(() => {
+    setConfirm(false);
+    if (routeId) onStreamRun(routeId);
+  }, [routeId, onStreamRun]);
   const routeMatchesRun = !routeId || run?.run_id === routeId;
   const visibleRun = routeMatchesRun ? run : null;
   const visibleEvents = visibleRun ? runEvents : [];
@@ -42,6 +45,6 @@ export function ApplyView({ routeId, migration, bundle, selected, settings, run,
         return <div key={unit.index}>Unit {unit.index}: {events.at(-1)?.type || 'pending'} {events.at(-1)?.error_class || ''} {events.at(-1)?.sqlstate || ''}</div>;
       })}{!units.length && !visibleRun.finished && <div className="dim">Waiting for replayed run events…</div>}{terminal && <div className={`note ${terminal.status === 'applied' || terminal.status === 'dry-run-passed' ? 'ok' : 'err'}`}>{terminal.message || `Run ${terminal.status}.`}</div>}{visibleRun.run_id && !visibleRun.finished && <button className="btn" type="button" disabled={busy.cancelRun} onClick={() => { if (window.confirm('Cancel this migration run?')) onCancelRun(visibleRun.run_id); }}>cancel run</button>}</div></div>
         <div className="panel"><div className="panel-title">Live log</div><div className="sql" style={{ maxHeight: 240, overflow: 'auto' }}>{visibleEvents.map((event, i) => <div className={`diff-line ${event.type === 'done' ? (event.status === 'applied' || event.status === 'dry-run-passed' ? 'add' : 'del') : ''}`} key={`${i}-${event.type}`}>{time(event.receivedAt || Date.now())} {event.type} {eventDetails(event)} {event.message || event.status || ''}</div>)}</div></div></>}
-    {confirm && bundle && <ConfirmApplyModal bundle={bundle} target={selected?.target} onClose={() => setConfirm(false)} onConfirm={(approved) => { setConfirm(false); start(false, approved); }} />}
+    {confirm && bundle && routeMatchesRun && !loadingRun && <ConfirmApplyModal bundle={bundle} target={selected?.target} onClose={() => setConfirm(false)} onConfirm={(approved) => { setConfirm(false); if (routeMatchesRun && !loadingRun) start(false, approved); }} />}
   </div>;
 }

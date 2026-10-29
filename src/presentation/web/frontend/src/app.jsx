@@ -68,7 +68,7 @@ export function App() {
 
   const applyFromView = useCallback(async (options) => {
     const result = await appActions.startApply(options);
-    if (result?.run_id && !options.dry_run) navigate('apply', result.run_id);
+    if (result?.run_id) navigate('apply', result.run_id);
   }, [appActions]);
 
   useEffect(() => {
@@ -192,8 +192,11 @@ export function App() {
   const changes = comparison?.changes || [];
   const unknownDiff = route.view === 'diff' && route.id && comparison
     && !changes.some((change) => change.delta_id === route.id);
+  const missingApplyRun = route.view === 'apply' && route.id && state.error === 'Not found.'
+    && !state.busy.run && !state.run;
   const staleDiffNotFound = state.error === 'Not found.'
-    && (route.view !== 'diff' || unknownDiff);
+    && (route.view !== 'diff' || unknownDiff)
+    && !missingApplyRun;
   const selectedChange = route.view === 'diff' && route.id && (state.diff?.qualified_name
     || changes.find((change) => change.delta_id === route.id)?.qualified_name
     || route.id);
