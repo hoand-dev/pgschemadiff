@@ -104,9 +104,14 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
                   <td className={current ? 'accent' : ''}>{profile.name}</td>
                   <td>{profile.source.database} → {profile.target.database}</td>
                   <td>
-                    {current
-                      ? <span className="dim">— current —</span>
-                      : <button type="button" className="chip" disabled={busy.profile} onClick={() => onSelectProfile(profile.name)}>switch</button>}
+                    <button
+                      type="button"
+                      className="btn profile-switch"
+                      disabled={current || busy.profile}
+                      onClick={() => onSelectProfile(profile.name)}
+                    >
+                      switch
+                    </button>
                   </td>
                 </tr>
               );
