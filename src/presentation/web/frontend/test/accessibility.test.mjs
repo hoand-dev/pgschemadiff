@@ -156,7 +156,7 @@ test('saved profile switch actions stay visible and disable the active profile',
     onSelectProfile: () => {},
   }));
 
-  const switchButtons = [...markup.matchAll(/<button type="button" class="btn profile-switch"([^>]*)>switch<\/button>/g)];
+  const switchButtons = [...markup.matchAll(/<button type="button" class="chip profile-switch"([^>]*)>switch<\/button>/g)];
   assert.equal(switchButtons.length, 2);
   assert.equal(switchButtons[0][1], ' disabled=""');
   assert.equal(switchButtons[1][1], '');
@@ -176,7 +176,7 @@ test('saved profiles expose CRUD actions without changing active chip behavior',
   assert.match(markup, /aria-label="Add profile"/);
   assert.match(markup, /aria-label="Edit development"/);
   assert.match(markup, /aria-label="Delete development"/);
-  assert.match(markup, /disabled=""/);
+  assert.match(markup, /class="chip profile-switch" disabled=""/);
   assert.match(markup, /switch<\/button>.*Edit<\/button>.*Delete<\/button>/);
 });
 

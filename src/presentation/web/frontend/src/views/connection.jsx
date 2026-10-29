@@ -113,7 +113,7 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
                   <td>
                     <button
                       type="button"
-                      className="btn profile-switch"
+                      className="chip profile-switch"
                       disabled={current || busy.profile || mutationBusy}
                       onClick={() => onSelectProfile(profile.name)}
                     >
