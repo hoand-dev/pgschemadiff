@@ -76,6 +76,37 @@ def test_post_with_non_json_content_type_is_rejected(authed_client: TestClient) 
     assert response.json() == {"error": "Forbidden."}
 
 
+def test_put_with_foreign_origin_is_rejected(authed_client: TestClient) -> None:
+    response = authed_client.put("/api/x", json={}, headers={"origin": "http://evil.test:8000"})
+
+    assert response.status_code == 403
+    assert response.json() == {"error": "Forbidden."}
+
+
+def test_put_with_non_json_content_type_is_rejected(authed_client: TestClient) -> None:
+    response = authed_client.put(
+        "/api/x",
+        content="payload",
+        headers={"content-type": "text/plain", "origin": "http://127.0.0.1:8000"},
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"error": "Forbidden."}
+
+
+def test_delete_with_foreign_origin_is_rejected(authed_client: TestClient) -> None:
+    response = authed_client.delete("/api/x", headers={"origin": "http://evil.test:8000"})
+
+    assert response.status_code == 403
+    assert response.json() == {"error": "Forbidden."}
+
+
+def test_delete_with_same_origin_does_not_require_json(authed_client: TestClient) -> None:
+    response = authed_client.delete("/api/x", headers={"origin": "http://127.0.0.1:8000"})
+
+    assert response.status_code != 403
+
+
 def test_authenticated_spa_route_serves_index_and_unknown_api_is_json(
     authed_client: TestClient,
 ) -> None:

@@ -203,6 +203,22 @@ test('profile form exposes labeled connection fields, empty secrets, and inline 
   assert.match(markup, /Select schema-only to save/);
 });
 
+test('editing a profile with no included schemas preserves the empty selection', () => {
+  profileState = [];
+  profileStateIndex = 0;
+  const element = profileModalModule.ProfileModal({
+    profile: {
+      name: 'all-schemas', mode: 'schema-only', schemas: [], ignore_patterns: [],
+      source: { host: 'localhost', port: 5432, database: 'source', user: 'reader' },
+      target: { host: 'localhost', port: 5433, database: 'target', user: 'writer' },
+    },
+    onSave: async () => ({ ok: true }), onClose: () => {},
+  });
+  const markup = renderToStaticMarkup(element);
+
+  assert.match(markup, /<textarea id="profile-schemas"><\/textarea>/);
+});
+
 test('failed profile save keeps dialog open and submits trimmed line values', async () => {
   profileState = [];
   profileStateIndex = 0;

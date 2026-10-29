@@ -279,15 +279,14 @@ class ProfileListItem(ListItem):
 
 ---
 
-## Entry point — `__main__.py`
+## Web CLI entry point — `pgsd web`
 
-### `main()`
+The default `pgsd` command launches the TUI. Start the local web UI with:
 
-CLI entry point. Resolves config path (see priority order below), then runs the app.
-
-```
-python -m pgschemadiff [--config PATH]
-pgschemadiff [--config PATH]              # after `uv sync` / pip install
+```sh
+uv run pgsd web --config PATH
+pgsd web --config PATH                    # after install
+pgschemadiff web --config PATH            # equivalent console-script alias
 ```
 
 **CLI arguments**

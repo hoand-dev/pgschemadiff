@@ -179,21 +179,40 @@ async def _expanded_path(value: str) -> Path:
     return await asyncio.to_thread(_expanduser, value)
 
 
+def _merge_profile_body(body: dict[str, object], existing: Profile | None) -> dict[str, object]:
+    if existing is None:
+        return dict(body)
+    profile_body: dict[str, object] = existing.model_dump()
+    for side in ("source", "target"):
+        if side in body:
+            current, submitted = profile_body[side], body[side]
+            profile_body[side] = (
+                {**current, **submitted}
+                if isinstance(current, dict) and isinstance(submitted, dict)
+                else submitted
+            )
+    return {
+        **profile_body,
+        **{key: value for key, value in body.items() if key not in {"source", "target"}},
+    }
+
+
 def _profile_input(
     body: dict[str, object] | None, existing: Profile | None = None
 ) -> tuple[Profile | None, list[dict[str, str]]]:
     if body is None:
         return None, [{"loc": "body", "msg": "Invalid request."}]
-    name_value = body.get("name")
+    profile_body = _merge_profile_body(body, existing)
+    name_value = profile_body.get("name")
     name = name_value.strip() if isinstance(name_value, str) else ""
     errors: list[dict[str, str]] = []
     if not name:
         errors.append({"loc": "name", "msg": "Field required."})
-    mode = body.get("mode", "schema-only")
+    mode = profile_body.get("mode", "schema-only")
     if mode != "schema-only":
         errors.append({"loc": "mode", "msg": "Input should be 'schema-only'."})
     for side in ("source", "target"):
-        conn = body.get(side)
+        conn = profile_body.get(side)
         if not isinstance(conn, dict):
             errors.append({"loc": side, "msg": "Field required."})
             continue
@@ -206,10 +225,9 @@ def _profile_input(
             errors.append({"loc": f"{side}.password", "msg": "Password must be a string."})
     if errors:
         return None, errors
-    profile_body = dict(body)
     profile_body["name"] = name
     for side in ("source", "target"):
-        conn = dict(cast("dict[str, object]", body[side]))
+        conn = dict(cast("dict[str, object]", profile_body[side]))
         password = conn.get("password", "")
         clear_password = conn.get("clear_password") is True
         if clear_password:
@@ -226,6 +244,10 @@ def _profile_input(
             {"loc": ".".join(str(part) for part in item["loc"]), "msg": str(item["msg"])}
             for item in error.errors()
         ]
+
+
+def _field_error_map(errors: list[dict[str, str]]) -> dict[str, str]:
+    return {error["loc"]: error["msg"] for error in errors}
 
 
 def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures share one context
@@ -315,7 +337,8 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
                 profile, errors = _profile_input(await _body(request))
                 if errors:
                     return JSONResponse(
-                        {"error": "Invalid profile.", "field_errors": errors}, status_code=400
+                        {"error": "Invalid profile.", "field_errors": _field_error_map(errors)},
+                        status_code=400,
                     )
                 assert profile is not None
                 if any(
@@ -351,7 +374,8 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
                 profile, errors = _profile_input(await _body(request), current)
                 if errors:
                     return JSONResponse(
-                        {"error": "Invalid profile.", "field_errors": errors}, status_code=400
+                        {"error": "Invalid profile.", "field_errors": _field_error_map(errors)},
+                        status_code=400,
                     )
                 assert profile is not None
                 if any(

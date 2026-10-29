@@ -691,7 +691,9 @@ def test_profile_validation_is_safe_and_duplicate_names_conflict(api_harness: Ap
     cast("dict[str, Any]", bad)["source"]["password"] = "DO_NOT_LEAK"
     response = _post(api_harness.client, "/api/profiles", bad)
     assert response.status_code == 400
-    assert response.json()["field_errors"]
+    assert response.json()["field_errors"] == {
+        "source.port": "Port must be an integer from 1 to 65535."
+    }
     assert "DO_NOT_LEAK" not in response.text
     duplicate = _post(api_harness.client, "/api/profiles", _profile_payload("LOCAL"))
     assert duplicate.status_code == 409
@@ -715,6 +717,52 @@ def test_profile_update_preserves_blank_password_and_invalidates_selected_only(
     assert api_harness.session.selected_profile.source.password == PASSWORD
     assert api_harness.session.comparison is None
     assert api_harness.session.migration_plan is None
+
+
+@pytest.mark.unit
+def test_profile_update_preserves_omitted_fields(api_harness: ApiHarness) -> None:
+    current = api_harness.profile.model_copy(
+        update={"schemas": ["billing"], "ignore_patterns": ["tmp_*"]}
+    )
+    api_harness.loader.profiles = [current]
+
+    response = api_harness.client.put(
+        "/api/profiles/local", json={"name": "renamed"}, headers={"origin": ORIGIN}
+    )
+
+    assert response.status_code == 200
+    updated = api_harness.loader.profiles[0]
+    assert updated.name == "renamed"
+    assert updated.schemas == ["billing"]
+    assert updated.ignore_patterns == ["tmp_*"]
+    assert updated.source.port == 5433
+    assert updated.target.port == 5434
+    assert updated.source.password == PASSWORD
+
+
+@pytest.mark.unit
+def test_profile_update_requires_explicit_mode_for_unsupported_profile(
+    api_harness: ApiHarness,
+) -> None:
+    current = api_harness.profile.model_copy(update={"mode": "data-only"})
+    api_harness.loader.profiles = [current]
+
+    response = api_harness.client.put(
+        "/api/profiles/local", json={"name": "renamed"}, headers={"origin": ORIGIN}
+    )
+
+    assert response.status_code == 400
+    assert "mode" in response.json()["field_errors"]
+    assert api_harness.loader.profiles[0].mode == "data-only"
+
+    explicit = api_harness.client.put(
+        "/api/profiles/local",
+        json={"name": "renamed", "mode": "schema-only"},
+        headers={"origin": ORIGIN},
+    )
+
+    assert explicit.status_code == 200
+    assert api_harness.loader.profiles[0].mode == "schema-only"
 
 
 @pytest.mark.unit

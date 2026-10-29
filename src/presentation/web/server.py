@@ -69,7 +69,7 @@ def create_app(config: ServerConfig, api_routes: Sequence[BaseRoute] = ()) -> St
 
 
 class SecurityMiddleware:
-    """Enforce loopback host, launch token, and same-origin JSON writes."""
+    """Enforce loopback host, launch token, and same-origin unsafe requests."""
 
     def __init__(self, app: ASGIApp, *, token: str, port: int) -> None:
         self._app = app
@@ -124,14 +124,19 @@ class SecurityMiddleware:
             await response(scope, receive, send)
             return
 
-        if request.method == "POST":
-            content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-            if (
-                content_type != "application/json"
-                or request.headers.get("origin") not in self._origins
-            ):
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            if request.headers.get("origin") not in self._origins:
                 await JSONResponse({"error": "Forbidden."}, status_code=403)(scope, receive, send)
                 return
+            if request.method in {"POST", "PUT", "PATCH"}:
+                content_type = (
+                    request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+                )
+                if content_type != "application/json":
+                    await JSONResponse({"error": "Forbidden."}, status_code=403)(
+                        scope, receive, send
+                    )
+                    return
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":

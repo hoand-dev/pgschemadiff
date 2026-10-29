@@ -17,7 +17,7 @@ export function ProfileModal({ profile, fieldErrors = {}, busy = false, onSave, 
   const [values, setValues] = useState(() => ({
     name: profile?.name || '',
     mode: profile?.mode || 'schema-only',
-    schemas: lines(profile?.schemas?.length ? profile.schemas : ['public']),
+    schemas: lines(profile ? profile.schemas : ['public']),
     ignore_patterns: lines(profile?.ignore_patterns),
     source: { host: '', port: 5432, database: '', user: '', ...profile?.source, password: '' },
     target: { host: '', port: 5432, database: '', user: '', ...profile?.target, password: '' },
