@@ -64,8 +64,8 @@ class Profile(BaseModel):
 | `source` | `ConnectionInfo` | required | The "before" database to compare from |
 | `target` | `ConnectionInfo` | required | The "after" database to compare against |
 | `schemas` | `list[str]` | `["public"]` | Schemas to include in the diff |
-| `ignore_patterns` | `list[str]` | `[]` | Object name globs to exclude (e.g. `"temp_*"`) |
-| `mode` | `str` | `"schema-only"` | Diff mode; currently only `"schema-only"` is planned |
+| `ignore_patterns` | `list[str]` | `[]` | Case-insensitive shell globs matched against each object's short name (e.g. `"temp_*"`). Rename deltas match either old or new short name. Patterns do not cascade to parent or child objects. |
+| `mode` | `str` | `"schema-only"` | Web profile comparison supports only `"schema-only"`. |
 
 **Methods**
 
@@ -87,6 +87,11 @@ profile = Profile(
 )
 profile.summary()  # "localhost / staging.db.local"
 ```
+
+In web profile comparisons, `ignore_patterns` use case-insensitive shell-style
+globs over each changed object's short name, independent of schema. Rename
+deltas are excluded when either the old or new short name matches. Matching an
+object does not exclude its parent or children.
 
 ---
 
@@ -127,8 +132,12 @@ profiles = loader.load()   # list[Profile], empty list if file missing
 
 #### `save(profiles: list[Profile]) -> None`
 
-Serialises the profile list back to YAML. Creates parent directories if needed.
-Uses `yaml.safe_dump(..., sort_keys=False, allow_unicode=True)`.
+Serialises the profile list back to YAML using
+`yaml.safe_dump(..., sort_keys=False, allow_unicode=True)`. Creates parent
+directories if needed, writes to a uniquely named temporary file beside the
+configuration file, then atomically replaces the configuration with
+`os.replace`. If saving fails, the temporary file is removed and the original
+configuration remains intact.
 
 ```python
 loader.save(profiles)   # overwrites config_path with updated data
