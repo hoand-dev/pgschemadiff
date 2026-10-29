@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -35,12 +36,45 @@ class FakeProfileLoader:
         self.profiles = profiles
         self.calls = 0
         self.error: Exception | None = None
+        self.save_error: Exception | None = None
+        self.save_calls = 0
 
     def load(self) -> list[Profile]:
         self.calls += 1
         if self.error is not None:
             raise self.error
         return self.profiles
+
+    def save(self, profiles: list[Profile]) -> None:
+        self.save_calls += 1
+        if self.save_error is not None:
+            raise self.save_error
+        self.profiles = profiles
+
+
+def _profile_payload(
+    name: str = "new", *, source_password: str = "", target_password: str = ""
+) -> dict[str, object]:
+    return {
+        "name": name,
+        "source": {
+            "host": "source.local",
+            "port": 5433,
+            "database": "source_db",
+            "user": "reader",
+            "password": source_password,
+        },
+        "target": {
+            "host": "target.local",
+            "port": 5434,
+            "database": "target_db",
+            "user": "writer",
+            "password": target_password,
+        },
+        "schemas": ["public"],
+        "ignore_patterns": [],
+        "mode": "schema-only",
+    }
 
 
 @dataclass
@@ -638,3 +672,179 @@ def test_invalid_request_body_is_a_safe_400(api_harness: ApiHarness) -> None:
     response = _post(api_harness.client, "/api/migration/write", [])
 
     _assert_error(response, 400, "Invalid request.")
+
+
+@pytest.mark.unit
+def test_profile_create_persists_and_returns_redacted_data(api_harness: ApiHarness) -> None:
+    response = _post(api_harness.client, "/api/profiles", _profile_payload())
+    assert response.status_code == 200
+    assert [p.name for p in api_harness.loader.profiles] == ["local", "new"]
+    assert response.json()["profiles"][-1]["name"] == "new"
+    assert PASSWORD not in response.text
+    assert api_harness.loader.save_calls == 1
+
+
+@pytest.mark.unit
+def test_profile_validation_is_safe_and_duplicate_names_conflict(api_harness: ApiHarness) -> None:
+    bad = _profile_payload("bad")
+    cast("dict[str, Any]", bad)["source"]["port"] = 70000
+    cast("dict[str, Any]", bad)["source"]["password"] = "DO_NOT_LEAK"
+    response = _post(api_harness.client, "/api/profiles", bad)
+    assert response.status_code == 400
+    assert response.json()["field_errors"]
+    assert "DO_NOT_LEAK" not in response.text
+    duplicate = _post(api_harness.client, "/api/profiles", _profile_payload("LOCAL"))
+    assert duplicate.status_code == 409
+
+
+@pytest.mark.unit
+def test_profile_update_preserves_blank_password_and_invalidates_selected_only(
+    api_harness: ApiHarness,
+) -> None:
+    api_harness.client.get("/api/profiles")
+    api_harness.session.select_profile(api_harness.profile)
+    api_harness.session.comparison = object()  # type: ignore[assignment]
+    api_harness.session.migration_plan = object()  # type: ignore[assignment]
+    payload = _profile_payload("renamed")
+    response = api_harness.client.put(
+        "/api/profiles/local", json=payload, headers={"origin": ORIGIN}
+    )
+    assert response.status_code == 200
+    assert api_harness.session.selected_profile is api_harness.loader.profiles[0]
+    assert api_harness.session.selected_profile.name == "renamed"
+    assert api_harness.session.selected_profile.source.password == PASSWORD
+    assert api_harness.session.comparison is None
+    assert api_harness.session.migration_plan is None
+
+
+@pytest.mark.unit
+def test_profile_delete_and_save_failure_are_atomic(api_harness: ApiHarness) -> None:
+    api_harness.client.get("/api/profiles")
+    api_harness.session.select_profile(api_harness.profile)
+    api_harness.session.comparison = object()  # type: ignore[assignment]
+    api_harness.loader.save_error = OSError("private path and password " + PASSWORD)
+    failed = api_harness.client.delete("/api/profiles/local", headers={"origin": ORIGIN})
+    assert failed.status_code == 500
+    assert PASSWORD not in failed.text
+    assert api_harness.loader.profiles == [api_harness.profile]
+    assert api_harness.session.selected_profile == api_harness.profile
+    assert api_harness.session.comparison is not None
+    api_harness.loader.save_error = None
+    deleted = api_harness.client.delete("/api/profiles/local", headers={"origin": ORIGIN})
+    assert deleted.status_code == 200
+    assert api_harness.session.selected_profile is None
+
+
+@pytest.mark.unit
+def test_profile_mutations_reject_apply_busy_and_ambiguous_names(api_harness: ApiHarness) -> None:
+    api_harness.client.get("/api/profiles")
+    api_harness.session.active.add("apply")
+    assert _post(api_harness.client, "/api/profiles", _profile_payload()).status_code == 409
+    api_harness.session.active.clear()
+    api_harness.loader.profiles.append(api_harness.profile.model_copy())
+    api_harness.session.profiles = tuple(api_harness.loader.profiles)
+    response = api_harness.client.put(
+        "/api/profiles/local", json=_profile_payload(), headers={"origin": ORIGIN}
+    )
+    assert response.status_code == 409
+
+
+@pytest.mark.unit
+def test_profile_update_clear_password_and_missing_name(api_harness: ApiHarness) -> None:
+    api_harness.client.get("/api/profiles")
+    payload = _profile_payload("local")
+    cast("dict[str, Any]", payload)["source"]["password"] = "discard-me"
+    cast("dict[str, Any]", payload)["target"]["password"] = "discard-me-too"
+    cast("dict[str, Any]", payload)["source"]["clear_password"] = True
+    cast("dict[str, Any]", payload)["target"]["clear_password"] = True
+    response = api_harness.client.put(
+        "/api/profiles/local", json=payload, headers={"origin": ORIGIN}
+    )
+    assert response.status_code == 200
+    updated = api_harness.loader.profiles[0]
+    assert updated.source.password == updated.target.password == ""
+    assert "discard-me" not in response.text
+    assert (
+        api_harness.client.put(
+            "/api/profiles/missing", json=_profile_payload(), headers={"origin": ORIGIN}
+        ).status_code
+        == 404
+    )
+    assert (
+        api_harness.client.delete("/api/profiles/missing", headers={"origin": ORIGIN}).status_code
+        == 404
+    )
+
+
+@pytest.mark.unit
+def test_inactive_profile_update_preserves_selected_derived_state(api_harness: ApiHarness) -> None:
+    other = api_harness.profile.model_copy(update={"name": "other"})
+    api_harness.loader.profiles.append(other)
+    api_harness.client.get("/api/profiles")
+    api_harness.session.select_profile(api_harness.profile)
+    comparison, migration_plan = object(), object()
+    api_harness.session.comparison = comparison  # type: ignore[assignment]
+    api_harness.session.migration_plan = migration_plan  # type: ignore[assignment]
+
+    response = api_harness.client.put(
+        "/api/profiles/other", json=_profile_payload("renamed"), headers={"origin": ORIGIN}
+    )
+
+    assert response.status_code == 200
+    assert api_harness.session.selected_profile is api_harness.profile
+    assert api_harness.session.comparison is comparison
+    assert api_harness.session.migration_plan is migration_plan
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("name", "mode", "port"),
+    [("  ", "schema-only", 5432), ("bad", "data-only", 5432), ("bad", "schema-only", True)],
+)
+def test_profile_create_rejects_invalid_name_mode_and_port(
+    api_harness: ApiHarness, name: str, mode: str, port: object
+) -> None:
+    payload = _profile_payload(name)
+    cast("dict[str, Any]", payload)["mode"] = mode
+    cast("dict[str, Any]", payload)["source"]["port"] = port
+    response = _post(api_harness.client, "/api/profiles", payload)
+    assert response.status_code == 400
+    assert response.json()["field_errors"]
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_profile_mutation_guard_spans_save_and_blocks_apply(api_harness: ApiHarness) -> None:
+    started, release = threading.Event(), threading.Event()
+    original_save = api_harness.loader.save
+
+    def blocked_save(profiles: list[Profile]) -> None:
+        started.set()
+        assert release.wait(5)
+        original_save(profiles)
+
+    api_harness.loader.save = blocked_save
+    async with AsyncClient(transport=ASGITransport(app=api_harness.app), base_url=ORIGIN) as client:
+        await client.get("/?token=" + TOKEN, follow_redirects=False)
+        mutation = asyncio.create_task(
+            client.post("/api/profiles", json=_profile_payload(), headers={"origin": ORIGIN})
+        )
+        assert await asyncio.to_thread(started.wait, 5)
+        assert "profile-mutation" in api_harness.session.active
+        concurrent_mutation = await client.post(
+            "/api/profiles", json=_profile_payload("second"), headers={"origin": ORIGIN}
+        )
+        assert concurrent_mutation.status_code == 409
+        blocked_apply = await client.post(
+            "/api/apply",
+            json={
+                "dry_run": True,
+                "approve_destructive": False,
+                "lock_timeout_ms": 0,
+                "statement_timeout_ms": 0,
+            },
+            headers={"origin": ORIGIN},
+        )
+        assert blocked_apply.status_code == 409
+        release.set()
+        assert (await mutation).status_code == 200

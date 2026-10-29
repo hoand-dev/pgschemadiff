@@ -6,12 +6,14 @@ import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
+from pydantic import ValidationError
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
 from application.sql_emit.risk import RiskLevel
+from domain.models.profile import Profile
 from presentation import workflow
 from presentation.composition import check_connectivity
 from presentation.web.runs import TERMINAL, ApplyRun, RunRegistry, sse_format
@@ -36,7 +38,6 @@ if TYPE_CHECKING:
     from starlette.requests import Request
 
     from application.migration.bundle import ValidatedBundle
-    from domain.models.profile import Profile
     from presentation.composition import TuiDependencies
     from presentation.web.server import ServerConfig
 
@@ -178,6 +179,55 @@ async def _expanded_path(value: str) -> Path:
     return await asyncio.to_thread(_expanduser, value)
 
 
+def _profile_input(
+    body: dict[str, object] | None, existing: Profile | None = None
+) -> tuple[Profile | None, list[dict[str, str]]]:
+    if body is None:
+        return None, [{"loc": "body", "msg": "Invalid request."}]
+    name_value = body.get("name")
+    name = name_value.strip() if isinstance(name_value, str) else ""
+    errors: list[dict[str, str]] = []
+    if not name:
+        errors.append({"loc": "name", "msg": "Field required."})
+    mode = body.get("mode", "schema-only")
+    if mode != "schema-only":
+        errors.append({"loc": "mode", "msg": "Input should be 'schema-only'."})
+    for side in ("source", "target"):
+        conn = body.get(side)
+        if not isinstance(conn, dict):
+            errors.append({"loc": side, "msg": "Field required."})
+            continue
+        port = conn.get("port", 5432)
+        if type(port) is not int or not 1 <= port <= 65535:
+            errors.append(
+                {"loc": f"{side}.port", "msg": "Port must be an integer from 1 to 65535."}
+            )
+        if "password" in conn and not isinstance(conn["password"], str):
+            errors.append({"loc": f"{side}.password", "msg": "Password must be a string."})
+    if errors:
+        return None, errors
+    profile_body = dict(body)
+    profile_body["name"] = name
+    for side in ("source", "target"):
+        conn = dict(cast("dict[str, object]", body[side]))
+        password = conn.get("password", "")
+        clear_password = conn.get("clear_password") is True
+        if clear_password:
+            password = ""
+        elif existing is not None and password == "":
+            password = getattr(existing, side).password
+        conn.pop("clear_password", None)
+        conn["password"] = password
+        profile_body[side] = conn
+    try:
+        return Profile.model_validate(profile_body), []
+    except ValidationError as error:
+        return None, [
+            {"loc": ".".join(str(part) for part in item["loc"]), "msg": str(item["msg"])}
+            for item in error.errors()
+        ]
+
+
 def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures share one context
     if ctx.runs is None:
         ctx.runs = RunRegistry()
@@ -257,6 +307,99 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
         except workflow.WorkflowError as error:
             return _error(str(error))
         return JSONResponse(profiles_json(ctx.session, _config_path(ctx)))
+
+    async def create_profile(request: Request) -> JSONResponse:
+        try:
+            with ctx.session.exclusive("profile-mutation"):
+                await _load_profiles(ctx)
+                profile, errors = _profile_input(await _body(request))
+                if errors:
+                    return JSONResponse(
+                        {"error": "Invalid profile.", "field_errors": errors}, status_code=400
+                    )
+                assert profile is not None
+                if any(
+                    item.name.casefold() == profile.name.casefold() for item in ctx.session.profiles
+                ):
+                    return _error("Profile name already exists.", 409)
+                next_profiles = [*ctx.session.profiles, profile]
+                try:
+                    await asyncio.to_thread(ctx.deps.profile_loader.save, next_profiles)
+                except Exception:
+                    return _error("Could not save profiles.", 500)
+                ctx.session.profiles = tuple(next_profiles)
+                return JSONResponse(profiles_json(ctx.session, _config_path(ctx)))
+        except Busy:
+            return _busy()
+        except workflow.WorkflowError as error:
+            return _error(str(error))
+
+    async def update_profile(request: Request) -> JSONResponse:
+        try:
+            with ctx.session.exclusive("profile-mutation"):
+                await _load_profiles(ctx)
+                old_name = request.path_params["name"]
+                matches = [
+                    i for i, item in enumerate(ctx.session.profiles) if item.name == old_name
+                ]
+                if not matches:
+                    return _error("Profile not found.", 404)
+                if len(matches) > 1:
+                    return _error("Profile name is ambiguous.", 409)
+                index = matches[0]
+                current = ctx.session.profiles[index]
+                profile, errors = _profile_input(await _body(request), current)
+                if errors:
+                    return JSONResponse(
+                        {"error": "Invalid profile.", "field_errors": errors}, status_code=400
+                    )
+                assert profile is not None
+                if any(
+                    i != index and item.name.casefold() == profile.name.casefold()
+                    for i, item in enumerate(ctx.session.profiles)
+                ):
+                    return _error("Profile name already exists.", 409)
+                next_profiles = list(ctx.session.profiles)
+                next_profiles[index] = profile
+                try:
+                    await asyncio.to_thread(ctx.deps.profile_loader.save, next_profiles)
+                except Exception:
+                    return _error("Could not save profiles.", 500)
+                ctx.session.profiles = tuple(next_profiles)
+                if ctx.session.selected_profile is current:
+                    ctx.session.selected_profile = profile
+                    ctx.session.comparison = None
+                    ctx.session.clear_migration()
+                return JSONResponse(profiles_json(ctx.session, _config_path(ctx)))
+        except Busy:
+            return _busy()
+        except workflow.WorkflowError as error:
+            return _error(str(error))
+
+    async def delete_profile(request: Request) -> JSONResponse:
+        try:
+            with ctx.session.exclusive("profile-mutation"):
+                await _load_profiles(ctx)
+                name = request.path_params["name"]
+                matches = [item for item in ctx.session.profiles if item.name == name]
+                if not matches:
+                    return _error("Profile not found.", 404)
+                if len(matches) > 1:
+                    return _error("Profile name is ambiguous.", 409)
+                profile = matches[0]
+                next_profiles = [item for item in ctx.session.profiles if item is not profile]
+                try:
+                    await asyncio.to_thread(ctx.deps.profile_loader.save, next_profiles)
+                except Exception:
+                    return _error("Could not save profiles.", 500)
+                ctx.session.profiles = tuple(next_profiles)
+                if ctx.session.selected_profile is profile:
+                    ctx.session.select_profile(None)
+                return JSONResponse(profiles_json(ctx.session, _config_path(ctx)))
+        except Busy:
+            return _busy()
+        except workflow.WorkflowError as error:
+            return _error(str(error))
 
     async def select_profile(request: Request) -> JSONResponse:
         if await _body(request) is None:
@@ -461,6 +604,9 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
 
     return [
         Route("/profiles", get_profiles, methods=["GET"]),
+        Route("/profiles", create_profile, methods=["POST"]),
+        Route("/profiles/{name}", update_profile, methods=["PUT"]),
+        Route("/profiles/{name}", delete_profile, methods=["DELETE"]),
         Route("/profiles/{name}/select", select_profile, methods=["POST"], name="profile-select"),
         Route("/profiles/{name}/test", test_profile, methods=["POST"]),
         Route("/compare", compare, methods=["POST"]),
