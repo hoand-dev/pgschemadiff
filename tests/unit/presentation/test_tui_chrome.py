@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -14,6 +15,7 @@ from textual.geometry import Region
 from textual.widgets import ContentSwitcher, Label, Static, Tree
 
 import application.migration.generate as migration_generator
+import presentation.tui.widgets.statusbar as statusbar_widget
 from application.diff.compare_schemas import SchemaComparisonResult
 from domain.column import Column
 from domain.database import Database
@@ -360,6 +362,35 @@ async def test_chrome_mounts_explicit_empty_tree_without_dependencies() -> None:
 
 
 @pytest.mark.unit
+async def test_statusbar_renders_reference_metadata_and_local_clock(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock_value = "12:34:56"
+
+    def fake_strftime(_format: str) -> str:
+        return clock_value
+
+    monkeypatch.setattr(statusbar_widget, "strftime", fake_strftime)
+    app = PgsdApp()
+
+    async with app.run_test(size=(140, 44)) as pilot:
+        await pilot.pause()
+        statusbar = app.query_one(Statusbar)
+        labels = {_plain(label) for label in statusbar.query(Label)}
+        clock = statusbar.query_one("#sb-clock", Label)
+
+        assert "utf-8" in labels
+        assert "postgresql 16" in labels
+        assert re.fullmatch(r"\d{2}:\d{2}:\d{2}", _plain(clock))
+        meta = statusbar.query_one("#sb-meta")
+        assert meta.region.right == statusbar.region.right
+
+        clock_value = "12:34:57"
+        await pilot.pause(1.1)
+        assert _plain(clock) == clock_value
+
+
+@pytest.mark.unit
 async def test_comparison_populates_tree_header_and_status_from_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -408,8 +439,8 @@ async def test_comparison_populates_tree_header_and_status_from_session(
         assert "source-secret.example.test" not in pills
         assert "target-secret.example.test" not in pills
         assert "password-sentinel" not in pills
-        assert "4 changes" in counts
-        assert "1 blocked" in counts
+        assert counts == "4 changes"
+        assert "1 blocked" in _plain(app.query_one("#sb-blocked", Label))
         assert "conflict" not in counts.lower()
 
         added_node = next(

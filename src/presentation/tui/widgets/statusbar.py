@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from time import strftime
 from typing import TYPE_CHECKING
 
 from textual.containers import Horizontal
@@ -32,7 +33,10 @@ class Statusbar(Widget):
     Statusbar Horizontal { height: 1; }
     Statusbar Label { padding: 0 1; }
     Statusbar .pill { background: $primary-darken-2; color: $background; }
-    Statusbar .right { dock: right; }
+    Statusbar #sb-selected { width: 1fr; overflow: hidden; }
+    Statusbar #sb-meta { dock: right; width: auto; height: 1; }
+    Statusbar #sb-meta Label { padding: 0 1; }
+    Statusbar .blocked { display: none; background: $primary-darken-2; color: $warning; }
     """
 
     mode: reactive[str] = reactive("normal")
@@ -46,7 +50,18 @@ class Statusbar(Widget):
             yield Label("NORMAL", id="sb-mode", classes="pill")
             yield Label("pgschemadiff/overview", id="sb-path")
             yield Label("—", id="sb-selected")
-            yield Label("0 changes", id="sb-counts", classes="pill right")
+            yield Label("", id="sb-blocked", classes="pill blocked")
+            with Horizontal(id="sb-meta", classes="right"):
+                yield Label("0 changes", id="sb-counts", classes="pill")
+                yield Label("utf-8", classes="pill")
+                yield Label("postgresql 16", classes="pill")
+                yield Label(strftime("%H:%M:%S"), id="sb-clock", classes="pill")
+
+    def on_mount(self) -> None:
+        self.set_interval(1.0, self._refresh_clock)
+
+    def _refresh_clock(self) -> None:
+        self.query_one("#sb-clock", Label).update(strftime("%H:%M:%S"))
 
     def update_selected(self, selected: str | None) -> None:
         """Set the selected tree node label, or clear selection."""
@@ -71,10 +86,10 @@ class Statusbar(Widget):
             self.query_one("#sb-selected", Label).update(
                 markup("$selected", selected=self.selected)
             )
-            label = f"{self.change_count} changes"
-            if self.blocked_count:
-                label = f"{self.blocked_count} blocked · {label}"
-            self.query_one("#sb-counts", Label).update(label)
+            blocked = self.query_one("#sb-blocked", Label)
+            blocked.update(f"⚠ {self.blocked_count} blocked")
+            blocked.display = bool(self.blocked_count)
+            self.query_one("#sb-counts", Label).update(f"{self.change_count} changes")
         except Exception:
             return
 
