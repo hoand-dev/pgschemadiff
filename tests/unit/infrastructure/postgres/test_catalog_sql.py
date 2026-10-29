@@ -473,11 +473,19 @@ def test_domain_types_sql_selects_metadata_checks_validation_and_container_use()
         "used_in_container",
         "pg_range",
         "pg_attribute",
-        "composite_relation.relkind IN ('c', 'r', 'p')",
+        "composite_relation.relkind IN ('c', 'r', 'p', 'f')",
         "typelem",
         "typbasetype",
     ):
         assert expected in sql
+
+
+@pytest.mark.unit
+def test_domain_types_sql_walks_foreign_table_row_types() -> None:
+    sql = " ".join(_load_sql("domain_types.sql").split())
+
+    assert "owning_relation.relkind IN ('r', 'p', 'f')" in sql
+    assert "composite_relation.relkind IN ('c', 'r', 'p', 'f')" in sql
 
 
 @pytest.mark.unit

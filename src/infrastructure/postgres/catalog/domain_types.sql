@@ -23,7 +23,7 @@ WITH RECURSIVE type_walk(type_oid, inside_container, type_path) AS (
         ON owning_relation.oid = a.attrelid
     JOIN pg_catalog.pg_namespace AS owning_namespace
         ON owning_namespace.oid = owning_relation.relnamespace
-    WHERE owning_relation.relkind IN ('r', 'p')
+    WHERE owning_relation.relkind IN ('r', 'p', 'f')
       AND a.attnum > 0
       AND NOT a.attisdropped
       AND left(owning_namespace.nspname, 3) != 'pg_'
@@ -60,7 +60,7 @@ WITH RECURSIVE type_walk(type_oid, inside_container, type_path) AS (
            AND NOT attribute.attisdropped
         WHERE current_type.typtype = 'c'
           AND composite_relation.oid = current_type.typrelid
-          AND composite_relation.relkind IN ('c', 'r', 'p')
+          AND composite_relation.relkind IN ('c', 'r', 'p', 'f')
 
         UNION ALL
 
