@@ -777,7 +777,9 @@ def test_profile_update_clear_password_and_missing_name(api_harness: ApiHarness)
 
 
 @pytest.mark.unit
-def test_inactive_profile_update_preserves_selected_derived_state(api_harness: ApiHarness) -> None:
+def test_inactive_profile_mutations_preserve_selected_derived_state(
+    api_harness: ApiHarness,
+) -> None:
     other = api_harness.profile.model_copy(update={"name": "other"})
     api_harness.loader.profiles.append(other)
     api_harness.client.get("/api/profiles")
@@ -791,6 +793,13 @@ def test_inactive_profile_update_preserves_selected_derived_state(api_harness: A
     )
 
     assert response.status_code == 200
+    assert api_harness.session.selected_profile is api_harness.profile
+    assert api_harness.session.comparison is comparison
+    assert api_harness.session.migration_plan is migration_plan
+
+    deleted = api_harness.client.delete("/api/profiles/renamed", headers={"origin": ORIGIN})
+
+    assert deleted.status_code == 200
     assert api_harness.session.selected_profile is api_harness.profile
     assert api_harness.session.comparison is comparison
     assert api_harness.session.migration_plan is migration_plan

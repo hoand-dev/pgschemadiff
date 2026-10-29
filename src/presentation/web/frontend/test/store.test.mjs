@@ -56,7 +56,7 @@ test('profile mutation creates without selecting, updates active or inactive sta
   t.after(() => { globalThis.fetch = originalFetch; });
   const profile = (name) => ({ name, source: { database: `${name}-src` }, target: { database: `${name}-tgt` } });
   const old = profile('local');
-  const other = profile('other');
+  const other = profile('other#prod');
   const added = profile('new');
   let responseProfiles = [old, other];
   let responseSelected = 'local';
@@ -88,11 +88,11 @@ test('profile mutation creates without selecting, updates active or inactive sta
   const app = actions(dispatch);
 
   assert.deepEqual(await app.createProfile({ name: 'new' }), { ok: true });
-  assert.deepEqual(state.profiles.map((item) => item.name), ['local', 'other', 'new']);
+  assert.deepEqual(state.profiles.map((item) => item.name), ['local', 'other#prod', 'new']);
   assert.equal(state.selected, old);
   assert.deepEqual(state.comparison, derived.comparison);
 
-  assert.deepEqual(await app.updateProfile('other', { name: 'renamed' }), { ok: true });
+  assert.deepEqual(await app.updateProfile('other#prod', { name: 'renamed' }), { ok: true });
   assert.deepEqual(state.comparison, derived.comparison);
   assert.deepEqual(state.profiles.map((item) => item.name), ['local', 'renamed', 'new']);
 
@@ -108,7 +108,7 @@ test('profile mutation creates without selecting, updates active or inactive sta
   assert.deepEqual(await app.deleteProfile('local'), { ok: true });
   assert.deepEqual(requests.map(({ url, method }) => [url, method]), [
     ['/api/profiles', 'POST'],
-    ['/api/profiles/other', 'PUT'],
+    ['/api/profiles/other%23prod', 'PUT'],
     ['/api/profiles/local', 'PUT'],
     ['/api/profiles/local', 'DELETE'],
   ]);
