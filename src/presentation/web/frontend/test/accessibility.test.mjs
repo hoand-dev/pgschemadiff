@@ -177,6 +177,7 @@ test('saved profiles expose CRUD actions without changing active chip behavior',
   assert.match(markup, /aria-label="Edit development"/);
   assert.match(markup, /aria-label="Delete development"/);
   assert.match(markup, /disabled=""/);
+  assert.match(markup, /switch<\/button>.*Edit<\/button>.*Delete<\/button>/);
 });
 
 test('profile form exposes labeled connection fields, empty secrets, and inline errors', () => {

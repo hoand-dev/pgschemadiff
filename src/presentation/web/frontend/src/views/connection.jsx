@@ -111,8 +111,6 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
                   <td className={current ? 'accent' : ''}>{profile.name}</td>
                   <td>{profile.source.database} → {profile.target.database}</td>
                   <td>
-                    <button type="button" className="btn" aria-label={`Edit ${profile.name}`} disabled={mutationBusy} onClick={() => { setFieldErrors({}); setEditing({ profile }); }}>Edit</button>{' '}
-                    <button type="button" className="btn danger" aria-label={`Delete ${profile.name}`} disabled={mutationBusy} onClick={() => { setDeleteError(''); setDeleting(profile.name); }}>Delete</button>{' '}
                     <button
                       type="button"
                       className="btn profile-switch"
@@ -120,7 +118,9 @@ export function ConnectionView({ selected, profiles = [], configPath, busy = {},
                       onClick={() => onSelectProfile(profile.name)}
                     >
                       switch
-                    </button>
+                    </button>{' '}
+                    <button type="button" className="btn" aria-label={`Edit ${profile.name}`} disabled={mutationBusy} onClick={() => { setFieldErrors({}); setEditing({ profile }); }}>Edit</button>{' '}
+                    <button type="button" className="btn danger" aria-label={`Delete ${profile.name}`} disabled={mutationBusy} onClick={() => { setDeleteError(''); setDeleting(profile.name); }}>Delete</button>{' '}
                   </td>
                 </tr>
               );
