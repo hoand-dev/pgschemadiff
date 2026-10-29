@@ -336,13 +336,13 @@ def web_cmd(
 
 `check_dist.py`: keep `PACKAGES` limited to root packages; add `WEB_STATIC = SOURCE_ROOT / "presentation" / "web" / "static"` and require every file under it (relative to `SOURCE_ROOT`); in `_check_forbidden_files` reject any member containing `presentation/web/frontend/`. Until Task 8 creates `static/`, `WEB_STATIC.rglob` simply yields nothing.
 
-- [ ] **Step 1: Tests first.**
+- [x] **Step 1: Tests first.**
   - `test_web_command.py`: (a) monkeypatch `builtins.__import__` (or insert a meta-path finder) so `presentation.web.launch` raises `ModuleNotFoundError(name="starlette")` → `CliRunner().invoke(app, ["web"])` exits 2 and stderr contains `pgschemadiff[web]`; (b) monkeypatch `presentation.web.launch.run` with a recorder → `["web", "--port", "8123", "--no-open"]` calls it with `port=8123, open_browser=False, config_path=None`.
   - `test_check_dist.py`: `("wheel", "presentation/web/frontend/package.json")` and the sdist equivalent are rejected.
-- [ ] **Step 2: Run** — fail.
-- [ ] **Step 3: Implement**, `uv sync --extra dev`.
-- [ ] **Step 4: Run** the two test files + `uv run lint-imports` (now 7 contracts, all KEPT).
-- [ ] **Step 5: Gate + commit** `feat(web): add web package, [web] extra and pgsd web command`.
+- [x] **Step 2: Run** — fail.
+- [x] **Step 3: Implement**, `uv sync --extra dev`.
+- [x] **Step 4: Run** the two test files + `uv run lint-imports` (now 7 contracts, all KEPT).
+- [x] **Step 5: Gate + commit** `feat(web): add web package, [web] extra and pgsd web command`.
 
 ---
 

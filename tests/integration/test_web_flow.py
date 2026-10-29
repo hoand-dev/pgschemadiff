@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import psycopg
 import pytest
@@ -33,6 +34,11 @@ def _events(client: TestClient, run_id: str) -> list[dict[str, object]]:
     ]
 
 
+def _assert_no_sensitive_values(payload: Any, sensitive_values: tuple[str, ...]) -> None:
+    serialized = json.dumps(payload)
+    assert all(value not in serialized for value in sensitive_values)
+
+
 @pytest.mark.integration
 def test_web_compare_generate_apply_history_flow(
     pg_test_dsn: str,
@@ -54,6 +60,8 @@ def test_web_compare_generate_apply_history_flow(
         for password in (source_connection.get("password"), target_connection.get("password"))
         if isinstance(password, str) and password
     )
+    session_token = "web-flow-session-token-secret"
+    sensitive_values = (*passwords, pg_test_dsn, pg_test_dsn2, session_token)
     source_connection["database"] = source_connection.pop("dbname")
     target_connection["database"] = target_connection.pop("dbname")
     config_path = tmp_path / "profiles.yaml"
@@ -73,11 +81,14 @@ def test_web_compare_generate_apply_history_flow(
     )
 
     origin = "http://127.0.0.1:8000"
-    app = build_app(create_tui_dependencies(config_path), ServerConfig(token="t", port=8000))
+    app = build_app(
+        create_tui_dependencies(config_path),
+        ServerConfig(token=session_token, port=8000),
+    )
     with TestClient(app, base_url=origin) as client:
-        exchange = client.get("/?token=t", follow_redirects=False)
+        exchange = client.get(f"/?token={session_token}", follow_redirects=False)
         assert exchange.status_code == 303
-        assert client.cookies.get("pgsd_session") == "t"
+        assert client.cookies.get("pgsd_session") == session_token
 
         selected = client.post("/api/profiles/integration/select", json={})
         assert selected.status_code == 200, selected.text
@@ -110,14 +121,11 @@ def test_web_compare_generate_apply_history_flow(
         assert dry_run.status_code == 200, dry_run.text
         dry_events = _events(client, dry_run.json()["run_id"])
         assert dry_events[-1]["status"] == "dry-run-passed"
-        assert all(secret not in json.dumps(dry_events) for secret in passwords)
 
         applied = client.post("/api/apply", json={**common, "dry_run": False})
         assert applied.status_code == 200, applied.text
         apply_events = _events(client, applied.json()["run_id"])
         assert apply_events[-1]["status"] == "applied"
-        assert all(secret not in json.dumps(apply_events) for secret in passwords)
-        assert pg_test_dsn not in json.dumps(apply_events)
 
         history = client.get("/api/history")
         assert history.status_code == 200, history.text
@@ -126,3 +134,25 @@ def test_web_compare_generate_apply_history_flow(
         empty = client.post("/api/compare", json={})
         assert empty.status_code == 200, empty.text
         assert empty.json()["changes"] == []
+
+        _assert_no_sensitive_values(
+            (
+                dry_events,
+                apply_events,
+                *(
+                    response.json()
+                    for response in (
+                        selected,
+                        compared,
+                        generated,
+                        written,
+                        loaded,
+                        dry_run,
+                        applied,
+                        history,
+                        empty,
+                    )
+                ),
+            ),
+            sensitive_values,
+        )
