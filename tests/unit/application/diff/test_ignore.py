@@ -15,6 +15,7 @@ from domain.delta import (
     SetColumnDefault,
     SetColumnNullability,
 )
+from domain.delta.base import DeltaBase, DeltaOp
 from domain.identity import ObjectKind, ObjectRef, QualifiedName
 
 
@@ -174,6 +175,33 @@ def test_name_pattern_matches_case_insensitive_short_name_only() -> None:
     )
 
     assert tuple(filtered) == (column_delta,)
+
+
+@pytest.mark.parametrize("kind", tuple(ObjectKind))
+def test_name_pattern_matches_short_name_for_every_object_kind(kind: ObjectKind) -> None:
+    parent = _table_ref()
+    sub_object_kinds = {
+        ObjectKind.COLUMN,
+        ObjectKind.CONSTRAINT,
+        ObjectKind.TRIGGER,
+        ObjectKind.POLICY,
+    }
+    overloaded_kinds = {ObjectKind.FUNCTION, ObjectKind.PROCEDURE}
+    target = ObjectRef(
+        kind=kind,
+        qname=QualifiedName(namespace="public", name="TEMP_item"),
+        parent=parent if kind in sub_object_kinds else None,
+        arg_signature=() if kind in overloaded_kinds else None,
+    )
+    delta = DeltaBase(op=DeltaOp.ALTER, target=target)
+
+    # Exercise IgnoreRules' DeltaBase contract directly across every target kind;
+    # valid per-kind concrete delta payloads are unrelated to name filtering.
+    deltas = DeltaSet.model_construct(deltas=(delta,))
+
+    filtered = IgnoreRules(name_patterns=("temp_*",)).apply(deltas)
+
+    assert filtered.is_empty()
 
 
 @pytest.mark.parametrize("pattern", ["public.*", "public", "users.*"])
