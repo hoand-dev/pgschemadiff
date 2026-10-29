@@ -37,7 +37,7 @@
 }
 
 :root[data-theme="latte"] {
-  --base: #eff1f5;
+  --base: #fff;
   --mantle: #e6e9ef;
   --crust: #dce0e8;
   --surface0: #ccd0da;
@@ -86,7 +86,7 @@ html, body {
   overflow: hidden;
 }
 
-:root[data-theme="latte"] body { background: #c8ccd6; }
+:root[data-theme="latte"] body { background: #fff; }
 
 /* Mock terminal window chrome */
 .terminal {
