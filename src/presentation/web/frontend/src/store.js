@@ -12,6 +12,21 @@ export function reducer(state, action) {
     case 'set': return { ...state, ...action.patch };
     case 'busy': return { ...state, busy: { ...state.busy, [action.key]: action.on } };
     case 'event': return { ...state, runEvents: [...state.runEvents, action.payload] };
+    case 'profileMutation': {
+      const wasSelected = action.oldName !== null && action.oldName === state.selected?.name;
+      const next = {
+        ...state,
+        profiles: action.data.profiles,
+        selected: action.operation === 'create'
+          ? state.selected
+          : action.data.profiles.find((profile) => profile.name === action.data.selected) || null,
+        configPath: action.data.config_path,
+      };
+      if (wasSelected && action.operation !== 'create') {
+        return reducer({ ...next, selected: action.data.profiles.find((profile) => profile.name === action.data.selected) || null }, { type: 'profileChanged' });
+      }
+      return next;
+    }
     case 'profileChanged': return {
       ...state,
       comparison: null,
@@ -56,6 +71,21 @@ export function actions(dispatch) {
     selected: data.profiles.find((profile) => profile.name === data.selected) || null,
     configPath: data.config_path,
   });
+  const mutateProfile = async (method, operation, oldName, path, payload) => {
+    dispatch({ type: 'busy', key: 'profileMutation', on: true });
+    set({ error: '' });
+    try {
+      const data = await method(path, payload);
+      dispatch({ type: 'profileMutation', data, operation, oldName });
+      return { ok: true };
+    } catch (error) {
+      const message = error?.message || String(error);
+      set({ error: message });
+      return { ok: false, error: message, fieldErrors: error?.fieldErrors || {} };
+    } finally {
+      dispatch({ type: 'busy', key: 'profileMutation', on: false });
+    }
+  };
   const attachRunStream = (runId, reset = false, initialRun = null) => {
     if (!runId || (streamedRunId === runId && !reset)) return;
     const changedRun = streamedRunId !== runId;
@@ -79,6 +109,9 @@ export function actions(dispatch) {
   };
 
   return {
+    createProfile: (payload) => mutateProfile(api.post, 'create', null, '/profiles', payload),
+    updateProfile: (oldName, payload) => mutateProfile(api.put, 'update', oldName, `/profiles/${encodeURIComponent(oldName)}`, payload),
+    deleteProfile: (name) => mutateProfile(api.delete, 'delete', name, `/profiles/${encodeURIComponent(name)}`),
     loadProfiles: () => request('profiles', async () => {
       const data = await api.get('/profiles');
       saveProfiles(data);

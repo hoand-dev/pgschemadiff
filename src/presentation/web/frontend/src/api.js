@@ -6,12 +6,19 @@ async function call(method, path, body) {
     credentials: 'same-origin',
   });
   const data = response.status === 204 ? null : await response.json();
-  if (!response.ok) throw new Error((data && data.error) || `HTTP ${response.status}`);
+  if (!response.ok) {
+    const error = new Error((data && data.error) || `HTTP ${response.status}`);
+    error.fieldErrors = data?.field_errors || {};
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 export const api = {
   get: (path) => call('GET', path),
   post: (path, body = {}) => call('POST', path, body),
+  put: (path, body) => call('PUT', path, body),
+  delete: (path) => call('DELETE', path),
 };
 export function streamRun(runId, onEvent, onConnectionChange = () => {}) {
   const source = new EventSource(`/api/apply/${encodeURIComponent(runId)}/events`);

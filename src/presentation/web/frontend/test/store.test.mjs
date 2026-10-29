@@ -51,6 +51,92 @@ test('loadProfiles stores real profiles and clears its busy flag', async (t) => 
   assert.equal(state.error, '');
 });
 
+test('profile mutation creates without selecting, updates active or inactive state correctly, and deletes active profile', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const profile = (name) => ({ name, source: { database: `${name}-src` }, target: { database: `${name}-tgt` } });
+  const old = profile('local');
+  const other = profile('other');
+  const added = profile('new');
+  let responseProfiles = [old, other];
+  let responseSelected = 'local';
+  const requests = [];
+  globalThis.fetch = async (url, init) => {
+    requests.push({ url, method: init.method });
+    if (init.method === 'POST') responseProfiles = [...responseProfiles, added];
+    else if (init.method === 'PUT') {
+      const body = JSON.parse(init.body);
+      const name = decodeURIComponent(url.split('/').at(-1));
+      responseProfiles = responseProfiles.map((item) => item.name === name ? profile(body.name) : item);
+      if (responseSelected === name) responseSelected = body.name;
+    } else if (init.method === 'DELETE') {
+      const name = decodeURIComponent(url.split('/').at(-1));
+      responseProfiles = responseProfiles.filter((item) => item.name !== name);
+      if (responseSelected === name) responseSelected = null;
+    }
+    return new Response(JSON.stringify({ config_path: '/profiles.yaml', selected: responseSelected, profiles: responseProfiles }), { status: 200 });
+  };
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  const derived = {
+    comparison: { changes: [] }, diff: { delta_id: 'd' }, migration: { plan_id: 'm' },
+    bundle: { id: 'b' }, run: { run_id: 'r' }, runEvents: [{ type: 'done' }],
+    runConnection: 'connected', history: { runs: [] },
+  };
+  let state = { ...initialState, profiles: [old, other], selected: old, ...derived };
+  const dispatch = (action) => { state = reducer(state, action); };
+  const app = actions(dispatch);
+
+  assert.deepEqual(await app.createProfile({ name: 'new' }), { ok: true });
+  assert.deepEqual(state.profiles.map((item) => item.name), ['local', 'other', 'new']);
+  assert.equal(state.selected, old);
+  assert.deepEqual(state.comparison, derived.comparison);
+
+  assert.deepEqual(await app.updateProfile('other', { name: 'renamed' }), { ok: true });
+  assert.deepEqual(state.comparison, derived.comparison);
+  assert.deepEqual(state.profiles.map((item) => item.name), ['local', 'renamed', 'new']);
+
+  responseProfiles = [old, other, added];
+  assert.deepEqual(await app.updateProfile('local', { name: 'local-updated' }), { ok: true });
+  assert.equal(state.selected.name, 'local-updated');
+  for (const key of ['comparison', 'diff', 'migration', 'bundle', 'run', 'runConnection', 'history']) assert.equal(state[key], null, `${key} cleared`);
+  assert.deepEqual(state.runEvents, []);
+
+  state = { ...state, profiles: [old], selected: old, ...derived };
+  responseProfiles = [];
+  responseSelected = 'local';
+  assert.deepEqual(await app.deleteProfile('local'), { ok: true });
+  assert.deepEqual(requests.map(({ url, method }) => [url, method]), [
+    ['/api/profiles', 'POST'],
+    ['/api/profiles/other', 'PUT'],
+    ['/api/profiles/local', 'PUT'],
+    ['/api/profiles/local', 'DELETE'],
+  ]);
+  assert.equal(state.selected, null);
+  for (const key of ['comparison', 'diff', 'migration', 'bundle', 'run', 'runConnection', 'history']) assert.equal(state[key], null, `${key} cleared`);
+  assert.deepEqual(state.runEvents, []);
+  assert.equal(state.busy.profileMutation, false);
+});
+
+test('failed profile mutation returns safe field errors and preserves profile state', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: 'Invalid profile.', field_errors: { 'source.port': 'Out of range.' },
+  }), { status: 422 });
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  const profiles = [{ name: 'local' }];
+  let state = { ...initialState, profiles, selected: profiles[0] };
+  const dispatch = (action) => { state = reducer(state, action); };
+  const result = await actions(dispatch).createProfile({ name: 'invalid', password: 'must-not-be-copied' });
+
+  assert.deepEqual(result, { ok: false, error: 'Invalid profile.', fieldErrors: { 'source.port': 'Out of range.' } });
+  assert.equal(state.profiles, profiles);
+  assert.equal(state.selected, profiles[0]);
+  assert.equal(state.busy.profileMutation, false);
+});
+
 test('loadSettings records API error and clears its busy flag', async (t) => {
   const originalFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = originalFetch; });
