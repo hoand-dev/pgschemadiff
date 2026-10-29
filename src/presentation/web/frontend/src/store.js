@@ -134,7 +134,10 @@ export function actions(dispatch) {
       }, () => lookup === runLookupGeneration);
     },
     cancelRun: (id) => request('cancelRun', () =>
-      api.post(`/apply/${encodeURIComponent(id)}/cancel`, {})),
+      api.post(`/apply/${encodeURIComponent(id)}/cancel`, {}).catch((error) => {
+        if (error?.message === 'Not found.') throw new Error('Run not found.');
+        throw error;
+      })),
     loadHistory: () => request('history', async () => {
       const data = await api.get('/history');
       set({ history: data });

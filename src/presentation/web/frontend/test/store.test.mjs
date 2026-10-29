@@ -190,6 +190,21 @@ test('streamRun validates replay IDs and reports unknown runs without opening a 
   assert.equal(state.error, 'Run not found.');
 });
 
+test('cancelRun keeps missing-run errors visible outside Diff', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async () => new Response(JSON.stringify({ error: 'Not found.' }), { status: 404 });
+
+  const { actions, initialState, reducer } = await import('../src/store.js');
+  let state = initialState;
+  const dispatch = (action) => { state = reducer(state, action); };
+
+  await actions(dispatch).cancelRun('missing-run');
+
+  assert.equal(state.error, 'Run not found.');
+  assert.equal(state.busy.cancelRun, false);
+});
+
 test('late run lookup cannot replace the run for the current route', async (t) => {
   const originalFetch = globalThis.fetch;
   const originalEventSource = globalThis.EventSource;
