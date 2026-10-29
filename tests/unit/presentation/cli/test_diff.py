@@ -284,6 +284,7 @@ def test_diff_loads_rename_annotations_only_when_requested(
         _target: FakeInspector,
         *,
         renames: object | None = None,
+        ignore: object | None = None,
     ) -> SimpleNamespace:
         compare_renames.append(renames)
         return SimpleNamespace(deltas=DeltaSet())

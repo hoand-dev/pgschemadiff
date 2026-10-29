@@ -144,6 +144,7 @@ def _patch_compare(
         _target: FakeInspector,
         *,
         renames: object | None = None,
+        ignore: object | None = None,
     ) -> SchemaComparisonResult:
         renames_seen.append(renames)
         return SchemaComparisonResult(source_database, target_database, delta_set)
@@ -183,6 +184,7 @@ def test_generate_writes_bundle_with_cli_options_and_prints_path_only(
         _target: FakeInspector,
         *,
         renames: object | None = None,
+        ignore: object | None = None,
     ) -> SchemaComparisonResult:
         renames_seen.append(renames)
         return SchemaComparisonResult(source_database, target_database, deltas)
