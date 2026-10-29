@@ -1,7 +1,8 @@
-"""Exact object and attribute exclusions for a completed :class:`DeltaSet`."""
+"""Object, attribute, and name glob exclusions for a completed :class:`DeltaSet`."""
 
 from __future__ import annotations
 
+from fnmatch import fnmatchcase
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -13,6 +14,7 @@ from domain.delta import (
     DeltaBase,
     DeltaSet,
     RenameColumn,
+    RenameTable,
     SetColumnDefault,
     SetColumnNullability,
 )
@@ -40,7 +42,7 @@ _ATTRIBUTE_FIELDS: dict[ObjectKind, dict[str, str]] = {
 
 
 class IgnoreRules(BaseModel):
-    """Immutable exact-match rules applied to a completed delta set.
+    """Immutable ignore rules applied to a completed delta set.
 
     ``objects`` matches the full :class:`ObjectRef` and suppresses deltas whose
     target is that object. ``attributes`` contains ``(ObjectRef, attribute)``
@@ -48,7 +50,9 @@ class IgnoreRules(BaseModel):
     ``unlogged``, ``partition_info``, ``partition_of``, ``row_security``, and
     ``force_row_security`` for tables; ``version`` and
     ``schema`` for extensions; and ``type``, ``default``, ``nullability``, and
-    ``name`` for columns. Rules do not use globs or cascade to dependent objects.
+    ``name`` for columns. ``name_patterns`` contains case-insensitive globs for
+    short object names, including both names of table and column renames.
+    Rules do not cascade to dependent objects.
 
     Attribute rules remove only matching atomic column changes and can strip a
     single field from bundled table or extension alterations. Object lifecycle
@@ -59,6 +63,7 @@ class IgnoreRules(BaseModel):
 
     objects: frozenset[ObjectRef] = frozenset()
     attributes: frozenset[tuple[ObjectRef, str]] = frozenset()
+    name_patterns: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def _validate_attributes(self) -> Self:
@@ -76,9 +81,18 @@ class IgnoreRules(BaseModel):
         for object_ref, attribute in self.attributes:
             attributes_by_object.setdefault(object_ref, set()).add(attribute)
 
+        patterns = tuple(pattern.casefold() for pattern in self.name_patterns)
         filtered: list[DeltaBase] = []
         for delta in deltas:
             if delta.target in self.objects:
+                continue
+
+            names = (delta.target.qname.name,)
+            if isinstance(delta, RenameColumn):
+                names += (delta.old_name, delta.new_name)
+            elif isinstance(delta, RenameTable):
+                names += (delta.old_name.name, delta.new_name.name)
+            if any(fnmatchcase(name.casefold(), pattern) for name in names for pattern in patterns):
                 continue
 
             kept = _filter_attributes(delta, attributes_by_object.get(delta.target, set()))

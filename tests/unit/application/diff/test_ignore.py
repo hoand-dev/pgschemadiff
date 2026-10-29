@@ -11,6 +11,7 @@ from domain.delta import (
     AlterTableAttrs,
     DeltaSet,
     RenameColumn,
+    RenameTable,
     SetColumnDefault,
     SetColumnNullability,
 )
@@ -161,6 +162,65 @@ def test_attribute_rule_removes_delta_when_all_bundled_changes_are_ignored() -> 
 def test_unknown_attribute_rule_is_rejected() -> None:
     with pytest.raises(ValueError, match="Unsupported ignored attribute"):
         IgnoreRules(attributes=frozenset({(_table_ref(), "typo")}))
+
+
+def test_name_pattern_matches_case_insensitive_short_name_only() -> None:
+    table = _table_ref("TEMP_cache")
+    table_delta = AlterTableAttrs(target=table, new_owner="app")
+    column_delta = SetColumnDefault(target=_column_ref(table, "status"), new_default="'active'")
+
+    filtered = IgnoreRules(name_patterns=("temp_*",)).apply(
+        DeltaSet.from_iterable((table_delta, column_delta))
+    )
+
+    assert tuple(filtered) == (column_delta,)
+
+
+@pytest.mark.parametrize("pattern", ["public.*", "public", "users.*"])
+def test_name_pattern_does_not_match_namespace_or_parent(pattern: str) -> None:
+    table = _table_ref()
+    table_delta = AlterTableAttrs(target=table, new_owner="app")
+    column_delta = SetColumnDefault(target=_column_ref(table, "status"), new_default="'active'")
+    deltas = DeltaSet.from_iterable((table_delta, column_delta))
+
+    assert tuple(IgnoreRules(name_patterns=(pattern,)).apply(deltas)) == tuple(deltas)
+
+
+@pytest.mark.parametrize("pattern", ["OLD_*", "NEW_*"])
+def test_name_pattern_matches_either_column_rename_name(pattern: str) -> None:
+    column = _column_ref(_table_ref(), "old_status")
+    delta = RenameColumn(target=column, old_name="old_status", new_name="new_status")
+
+    filtered = IgnoreRules(name_patterns=(pattern,)).apply(DeltaSet.from_iterable((delta,)))
+
+    assert filtered.is_empty()
+
+
+@pytest.mark.parametrize("pattern", ["OLD_*", "NEW_*"])
+def test_name_pattern_matches_either_table_rename_name_without_cascade(pattern: str) -> None:
+    table = _table_ref("old_users")
+    rename_delta = RenameTable(
+        target=table, old_name=table.qname, new_name=_table_ref("new_users").qname
+    )
+    column_delta = SetColumnDefault(target=_column_ref(table, "status"), new_default="'active'")
+
+    filtered = IgnoreRules(name_patterns=(pattern,)).apply(
+        DeltaSet.from_iterable((rename_delta, column_delta))
+    )
+
+    assert tuple(filtered) == (column_delta,)
+
+
+def test_empty_name_patterns_preserve_same_deltas_and_order() -> None:
+    table = _table_ref("TEMP_cache")
+    table_delta = AlterTableAttrs(target=table, new_owner="app")
+    column_delta = SetColumnDefault(target=_column_ref(table, "status"), new_default="'active'")
+    deltas = DeltaSet.from_iterable((table_delta, column_delta))
+
+    filtered = IgnoreRules(name_patterns=()).apply(deltas)
+
+    assert tuple(filtered) == (table_delta, column_delta)
+    assert all(actual is original for actual, original in zip(filtered, deltas, strict=True))
 
 
 def test_unmatched_rules_leave_delta_order_unchanged() -> None:
