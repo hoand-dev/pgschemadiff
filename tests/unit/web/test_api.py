@@ -814,7 +814,9 @@ def test_profile_create_rejects_invalid_name_mode_and_port(
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_profile_mutation_guard_spans_save_and_blocks_apply(api_harness: ApiHarness) -> None:
+async def test_profile_mutation_guard_spans_save_and_blocks_apply(
+    api_harness: ApiHarness, monkeypatch: pytest.MonkeyPatch
+) -> None:
     started, release = threading.Event(), threading.Event()
     original_save = api_harness.loader.save
 
@@ -823,7 +825,7 @@ async def test_profile_mutation_guard_spans_save_and_blocks_apply(api_harness: A
         assert release.wait(5)
         original_save(profiles)
 
-    api_harness.loader.save = blocked_save
+    monkeypatch.setattr(api_harness.loader, "save", blocked_save)
     async with AsyncClient(transport=ASGITransport(app=api_harness.app), base_url=ORIGIN) as client:
         await client.get("/?token=" + TOKEN, follow_redirects=False)
         mutation = asyncio.create_task(

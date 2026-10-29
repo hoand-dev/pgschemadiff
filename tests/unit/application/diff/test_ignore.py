@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 
 from application.diff import IgnoreRules
@@ -197,7 +199,7 @@ def test_name_pattern_matches_short_name_for_every_object_kind(kind: ObjectKind)
 
     # Exercise IgnoreRules' DeltaBase contract directly across every target kind;
     # valid per-kind concrete delta payloads are unrelated to name filtering.
-    deltas = DeltaSet.model_construct(deltas=(delta,))
+    deltas = DeltaSet.model_construct(deltas=cast("Any", (delta,)))
 
     filtered = IgnoreRules(name_patterns=("temp_*",)).apply(deltas)
 

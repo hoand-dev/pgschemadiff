@@ -45,7 +45,8 @@ class CompareCallable(Protocol):
         self,
         source_conninfo: str,
         target_conninfo: str,
-        schemas: list[str] | None = None,
+        schemas: list[str] | None,
+        /,
         *,
         ignore: IgnoreRules | None = None,
     ) -> Awaitable[SchemaComparisonResult]: ...

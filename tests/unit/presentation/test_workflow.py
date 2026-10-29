@@ -85,8 +85,13 @@ def _dependencies(
 
 
 async def _no_compare(
-    _source: str, _target: str, _schemas: list[str] | None
+    _source: str,
+    _target: str,
+    _schemas: list[str] | None,
+    *,
+    ignore: IgnoreRules | None = None,
 ) -> SchemaComparisonResult:
+    del ignore
     return SchemaComparisonResult(
         source=Database(name="source"),
         target=Database(name="target"),
@@ -146,6 +151,7 @@ async def test_compare_profile_passes_ignore_patterns_and_retains_profile_direct
         _dependencies(compare=compare), _profile(ignore_patterns=["temp_*"])
     )
 
+    assert received[0] is not None
     assert received[0].name_patterns == ("temp_*",)
     assert result.source is source
     assert result.target is target

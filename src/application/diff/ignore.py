@@ -87,7 +87,7 @@ class IgnoreRules(BaseModel):
             if delta.target in self.objects:
                 continue
 
-            names = (delta.target.qname.name,)
+            names: tuple[str, ...] = (delta.target.qname.name,)
             if isinstance(delta, RenameColumn):
                 names += (delta.old_name, delta.new_name)
             elif isinstance(delta, RenameTable):

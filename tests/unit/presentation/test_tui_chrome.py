@@ -45,6 +45,7 @@ if TYPE_CHECKING:
     from textual.message import Message
     from textual.pilot import Pilot
 
+    from application.diff.ignore import IgnoreRules
     from application.migration.ports import BundleReader, MigrationWriter
     from domain.delta.base import DeltaBase
     from infrastructure.config.yaml_loader import ProfileLoader
@@ -140,7 +141,10 @@ def _dependencies(
         _current: str,
         _desired: str,
         _schemas: list[str] | None,
+        *,
+        ignore: IgnoreRules | None = None,
     ) -> SchemaComparisonResult:
+        del ignore
         # The app compares current=profile target with desired=profile source
         # and stores snapshots by profile role; return the fixture in compare
         # orientation so the session holds it unchanged.

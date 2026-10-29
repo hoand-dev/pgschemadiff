@@ -65,6 +65,7 @@ if TYPE_CHECKING:
 
     from textual.pilot import Pilot
 
+    from application.diff.ignore import IgnoreRules
     from application.migration.apply import ApplyEvent, ApplyResult
     from application.migration.bundle import BundleUnit, ValidatedBundle
     from application.migration.model import MigrationPlan
@@ -384,8 +385,13 @@ def _history_runs() -> tuple[MigrationHistoryRun, ...]:
 
 
 async def _no_compare(
-    _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
+    _source: str,
+    _target: str,
+    _schemas: list[str] | None,
+    *,
+    ignore: IgnoreRules | None = None,
 ) -> SchemaComparisonResult:
+    del ignore
     return _comparison()
 
 
@@ -1974,8 +1980,13 @@ async def test_new_comparison_and_profile_change_invalidate_migration_state(tmp_
     next_comparison = _comparison(_create_schema_delta(comment="new"))
 
     async def compare(
-        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
+        _source: str,
+        _target: str,
+        _schemas: list[str] | None,
+        *,
+        ignore: IgnoreRules | None = None,
     ) -> SchemaComparisonResult:
+        del ignore
         return next_comparison
 
     app = PgsdApp(
@@ -2155,8 +2166,13 @@ async def test_history_load_does_not_cancel_running_comparison(tmp_path: Path) -
     comparison = _comparison()
 
     async def slow_compare(
-        _source: str, _target: str, _schemas: list[str] | None, *, ignore: object = None
+        _source: str,
+        _target: str,
+        _schemas: list[str] | None,
+        *,
+        ignore: IgnoreRules | None = None,
     ) -> SchemaComparisonResult:
+        del ignore
         await release.wait()
         return comparison
 
