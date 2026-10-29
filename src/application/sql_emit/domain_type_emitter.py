@@ -80,6 +80,13 @@ BEGIN
             PERFORM pg_catalog.pg_sleep(0.1);
         END LOOP;
     END LOOP;
+    IF EXISTS (
+        SELECT 1
+        FROM pg_catalog.pg_prepared_xacts
+        WHERE database = pg_catalog.current_database()
+    ) THEN
+        RAISE EXCEPTION 'Cannot safely validate a domain check while prepared transactions exist.';
+    END IF;
 END
 $pgschemadiff$"""
 
@@ -155,7 +162,7 @@ def emit_add_domain_check(delta: DeltaBase) -> tuple[SqlStatement, ...]:
     if delta.used_in_container:
         raise MigrationError("Cannot add a domain check when the domain is used in a container.")
     name = quote_qualified(delta.target.qname)
-    statements = [_statement(_add_check_sql(delta.check, name), delta, isolated=True)]
+    statements = [_statement(_add_check_sql(delta.check, name), delta)]
     if delta.check.validated:
         statements.append(
             _statement(_DOMAIN_CHECK_TRANSACTION_DRAIN, delta, isolated=True),

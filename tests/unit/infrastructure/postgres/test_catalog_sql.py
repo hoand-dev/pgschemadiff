@@ -473,6 +473,7 @@ def test_domain_types_sql_selects_metadata_checks_validation_and_container_use()
         "used_in_container",
         "pg_range",
         "pg_attribute",
+        "composite_relation.relkind IN ('c', 'r', 'p')",
         "typelem",
         "typbasetype",
     ):

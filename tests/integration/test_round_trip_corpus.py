@@ -178,6 +178,20 @@ def _seed(dsn: str, statements: list[str]) -> None:
             [_APP, "CREATE DOMAIN app.positive AS integer CHECK (VALUE > 0)"],
         ),
         pytest.param(
+            "replace-domain-check-expression",
+            [
+                _APP,
+                "CREATE DOMAIN app.positive AS integer CONSTRAINT positive_check CHECK (VALUE > 0)",
+                "CREATE TABLE app.domain_values (value app.positive)",
+            ],
+            [
+                _APP,
+                "CREATE DOMAIN app.positive AS integer "
+                "CONSTRAINT positive_check CHECK (VALUE >= 0)",
+                "CREATE TABLE app.domain_values (value app.positive)",
+            ],
+        ),
+        pytest.param(
             "validate-domain-check",
             [
                 _APP,
@@ -1585,6 +1599,50 @@ async def test_domain_check_inside_array_composite_or_range_is_blocked(
         "CREATE TABLE app.domain_containers ("
         "array_values app.positive[], record_value app.positive_record, "
         "range_value app.positive_range)",
+    ]
+    _seed(pg_test_dsn, current_sql)
+    _seed(pg_test_dsn2, desired_sql)
+
+    delta_set = await compare_urls(pg_test_dsn, pg_test_dsn2, schemas=None)
+
+    with pytest.raises(RiskGateError, match="Domain checks used inside"):
+        generate_test_migration(delta_set, max_risk=RiskLevel.DESTRUCTIVE)
+
+
+@pytest.mark.parametrize(
+    ("row_type_setup", "row_type_column"),
+    [
+        pytest.param(
+            "CREATE TABLE app.positive_row (value app.positive)",
+            "row_value app.positive_row",
+            id="ordinary-table",
+        ),
+        pytest.param(
+            "CREATE TABLE app.positive_partitioned_row (value app.positive) "
+            "PARTITION BY RANGE (value)",
+            "row_value app.positive_partitioned_row",
+            id="partitioned-table",
+        ),
+    ],
+)
+@pytest.mark.integration
+async def test_domain_check_inside_table_row_type_is_blocked(
+    pg_test_dsn: str,
+    pg_test_dsn2: str,
+    row_type_setup: str,
+    row_type_column: str,
+) -> None:
+    current_sql = [
+        _APP,
+        "CREATE DOMAIN app.positive AS integer",
+        row_type_setup,
+        f"CREATE TABLE app.domain_container ({row_type_column})",
+    ]
+    desired_sql = [
+        _APP,
+        "CREATE DOMAIN app.positive AS integer CHECK (VALUE > 0)",
+        row_type_setup,
+        f"CREATE TABLE app.domain_container ({row_type_column})",
     ]
     _seed(pg_test_dsn, current_sql)
     _seed(pg_test_dsn2, desired_sql)

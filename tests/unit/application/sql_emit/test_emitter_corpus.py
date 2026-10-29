@@ -1318,6 +1318,8 @@ def test_valid_domain_check_addition_drains_old_transactions_before_validation()
     drain_sql = units[1].statements[0].sql
     assert "pg_stat_activity" in drain_sql
     assert "pg_prepared_xacts" in drain_sql
+    assert drain_sql.count("FROM pg_catalog.pg_prepared_xacts") == 2
+    assert drain_sql.rindex("FROM pg_catalog.pg_prepared_xacts") > drain_sql.rindex("END LOOP;")
     assert "pg_read_all_stats" in drain_sql
     assert "pg_sleep" in drain_sql
     assert "VALIDATE CONSTRAINT" in units[2].statements[0].sql
@@ -1335,6 +1337,36 @@ def test_existing_domain_check_validation_drains_old_transactions() -> None:
     assert len(statements) == 2
     assert "pg_stat_activity" in statements[0].sql
     assert "VALIDATE CONSTRAINT" in statements[1].sql
+
+
+def test_domain_check_replacement_keeps_drop_and_add_in_one_unit() -> None:
+    domain_ref = ObjectRef(
+        kind=ObjectKind.DOMAIN_TYPE,
+        qname=QualifiedName(namespace="public", name="positive"),
+    )
+    deltas = DeltaSet(
+        deltas=(
+            DropDomainCheck(target=domain_ref, check_name="positive_check"),
+            AddDomainCheck(
+                target=domain_ref,
+                check=DomainCheck(name="positive_check", expression="VALUE >= 0"),
+            ),
+        )
+    )
+
+    statements = SqlEmitter(default_handlers()).emit(deltas)
+    units = split_units(statements)
+
+    assert len(units) == 3
+    assert tuple(type(statement.delta) for statement in units[0].statements) == (
+        DropDomainCheck,
+        AddDomainCheck,
+    )
+    assert "DROP CONSTRAINT" in units[0].statements[0].sql
+    assert "ADD CONSTRAINT" in units[0].statements[1].sql
+    assert "NOT VALID" in units[0].statements[1].sql
+    assert "pg_stat_activity" in units[1].statements[0].sql
+    assert "VALIDATE CONSTRAINT" in units[2].statements[0].sql
 
 
 def test_domain_container_alters_are_rejected_by_emitter() -> None:

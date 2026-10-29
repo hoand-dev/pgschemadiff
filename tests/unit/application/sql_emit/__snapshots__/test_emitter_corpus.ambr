@@ -121,7 +121,7 @@
   drop domain not null: alter_domain_nullability target=domain_type "App ""Schema"."Positive""Domain"
     transactional=true new_unit=false isolated=false sql=ALTER DOMAIN "App ""Schema"."Positive""Domain" DROP NOT NULL
   add and validate domain check: add_domain_check target=domain_type "App ""Schema"."Positive""Domain"
-    transactional=true new_unit=false isolated=true sql=ALTER DOMAIN "App ""Schema"."Positive""Domain" ADD CONSTRAINT "positive" CHECK (VALUE > 0) NOT VALID
+    transactional=true new_unit=false isolated=false sql=ALTER DOMAIN "App ""Schema"."Positive""Domain" ADD CONSTRAINT "positive" CHECK (VALUE > 0) NOT VALID
     transactional=true new_unit=false isolated=true sql=DO $pgschemadiff$
   DECLARE
       old_transaction record;
@@ -166,11 +166,18 @@
               PERFORM pg_catalog.pg_sleep(0.1);
           END LOOP;
       END LOOP;
+      IF EXISTS (
+          SELECT 1
+          FROM pg_catalog.pg_prepared_xacts
+          WHERE database = pg_catalog.current_database()
+      ) THEN
+          RAISE EXCEPTION 'Cannot safely validate a domain check while prepared transactions exist.';
+      END IF;
   END
   $pgschemadiff$
     transactional=true new_unit=false isolated=true sql=ALTER DOMAIN "App ""Schema"."Positive""Domain" VALIDATE CONSTRAINT "positive"
   add not-valid domain check: add_domain_check target=domain_type "App ""Schema"."Positive""Domain"
-    transactional=true new_unit=false isolated=true sql=ALTER DOMAIN "App ""Schema"."Positive""Domain" ADD CONSTRAINT "new_check" CHECK (VALUE < 100) NOT VALID
+    transactional=true new_unit=false isolated=false sql=ALTER DOMAIN "App ""Schema"."Positive""Domain" ADD CONSTRAINT "new_check" CHECK (VALUE < 100) NOT VALID
   validate domain check: validate_domain_check target=domain_type "App ""Schema"."Positive""Domain"
     transactional=true new_unit=false isolated=true sql=DO $pgschemadiff$
   DECLARE
@@ -216,6 +223,13 @@
               PERFORM pg_catalog.pg_sleep(0.1);
           END LOOP;
       END LOOP;
+      IF EXISTS (
+          SELECT 1
+          FROM pg_catalog.pg_prepared_xacts
+          WHERE database = pg_catalog.current_database()
+      ) THEN
+          RAISE EXCEPTION 'Cannot safely validate a domain check while prepared transactions exist.';
+      END IF;
   END
   $pgschemadiff$
     transactional=true new_unit=false isolated=true sql=ALTER DOMAIN "App ""Schema"."Positive""Domain" VALIDATE CONSTRAINT "new_check"

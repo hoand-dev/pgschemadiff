@@ -60,7 +60,7 @@ WITH RECURSIVE type_walk(type_oid, inside_container, type_path) AS (
            AND NOT attribute.attisdropped
         WHERE current_type.typtype = 'c'
           AND composite_relation.oid = current_type.typrelid
-          AND composite_relation.relkind = 'c'
+          AND composite_relation.relkind IN ('c', 'r', 'p')
 
         UNION ALL
 
