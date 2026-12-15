@@ -13,7 +13,7 @@ _Canonical task list lives in `docs/TASKS.md` — this file mirrors the executio
 | ✅ DONE | P0-INFRA-01..05 | ruff, mypy, import-linter, pytest, pre-commit |
 | ✅ DONE | P0-CI-01   | GitHub Actions: lint + typecheck + unit |
 | ✅ DONE | P0-CI-02   | GitHub Actions: integration job (postgres:18) |
-| TODO    | P0-CI-03   | Coverage gate (85%/80%) in CI |
+| DONE    | P0-CI-03   | Coverage gate (85%/80%) in CI |
 | ✅ DONE | P0-ARCH-01 | Clean Architecture skeleton + `py.typed` |
 | ✅ DONE | P0-LOG-01  | structlog baseline |
 | ✅ DONE | P0-DOC-01..06 | All docs (ADRs, architecture.md, README) |
@@ -72,7 +72,7 @@ Status key: [x] done (merged to main) · [H] needs-human.
 
 ### Optional (deferred)
 ```
-[ ] P0-CI-03     Coverage gate (85%/80%)
+[x] P0-CI-03     Coverage gate (85%/80%)  ← unit job gate; 93.4% line / 88.1% branch on 2026-12-15
 [ ] P1-INFRA-07  Multi-connection pg_export_snapshot
 ```
 
@@ -148,8 +148,8 @@ P4-UX-01, P4-TUI-01..08 DONE. All seven views are wired to real use cases (spec 
 
 | Gate | Condition | Status |
 |---|---|---|
-| M0 | CI green; layered arch enforced | Phase 0 done except open P0-CI-03 coverage gate; CI fixes committed locally as `5f34d3f`, remote CI not rechecked |
-| M1 | `pgsd inspect` dumps schema JSON | Feature shipped; exit caveat: P1-TEST-02 needs-human and 1000-object benchmark unmeasured |
+| M0 | CI green; layered arch enforced | Phase 0 done; P0-CI-03 coverage gate added 2026-12-15 |
+| M1 | `pgsd inspect` dumps schema JSON | Feature shipped; 1000-object inspect benchmark 0.18 s (gate < 2 s, 2026-12-15); exit caveat: P1-TEST-02 needs-human |
 | M2 | `pgsd diff` emits typed DeltaSet | ✅ Phase 2 complete; 1,338 unit tests pass; Docker integration not run locally |
 | M3 | round-trip integration test green | ✅ Reached 2026-10-26 (CI `aeef321`); TD xfails fixed, CI `0c9536b`: 48 passed |
 | M4 | MVP-B object types round-trip | ✅ Reached 2026-10-26 (CI `c8bb1c9`): P3-MVPB-01..10 done, 136 PG18 integration passed |

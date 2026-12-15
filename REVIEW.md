@@ -264,4 +264,33 @@ cancellation.
   tests were deleted. `Profile.mode` stays a plain string: load-time rejection
   would block every profile, so unsupported modes are still refused at compare.
 - Still open: Task 10 Overview row-click navigation and Task 11 mid-run reload
-  and cancel browser acceptance.
+  and cancel browser acceptance (closed below).
+
+## Phase 6 browser acceptance (2026-12-15)
+
+Live run in the built-in browser against PostgreSQL 18 with a profile holding a
+create, an alter (`varchar(50)` to `text`), and a drop:
+
+- Overview row click opens `/diff/<id>`; side, inline, and tree modes render;
+  an unknown delta ID shows the not-found state.
+- Generate (max risk destructive), save to a directory, dry run (source state
+  match), and apply with destructive approval stream to `RunFinished applied`.
+- With the target table locked by another session, reloading
+  `/apply/<run_id>` mid-run reconnects to the running run; **cancel run** ends
+  with the cancelled message. A completed run's reload replays the full log.
+- History lists the applied run and units; Settings shows the config path and
+  no password; re-compare after apply reports zero changes.
+
+Bugs found and fixed in this pass:
+
+- Inline and tree diff read the profile source snapshot as the current
+  database, so `before`/`after` were swapped and inline showed
+  `+ data_type: 'text'` instead of `'character varying(50)' → 'text'` (TUI and
+  web; the test fixtures used the CLI convention and hid it).
+- Side-by-side panes labelled nested-object rows `ref: absent`.
+- Pages and `/static` assets had no `Cache-Control`, so a browser kept running
+  stale JavaScript after an upgrade; they now send `no-cache`.
+
+Not covered: the Browser pane auto-dismisses `window.confirm()`, so the cancel
+confirmation was accepted by stubbing `window.confirm`. Inherited accessibility
+findings (low contrast, missing main landmark, narrow-viewport overflow) remain.

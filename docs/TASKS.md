@@ -24,7 +24,7 @@
 | [x] | P0-INFRA-05 | pre-commit config | devops-engineer | P1 | P0-INFRA-01..03 | S |
 | [x] | P0-CI-01   | GitHub Actions: lint + typecheck + unit | devops-engineer | P0 | P0-INFRA-01..04 | M |
 | [x] | P0-CI-02   | GitHub Actions: integration job (postgres:18) | devops-engineer | P0 | P0-CI-01 | M |
-| [ ] | P0-CI-03   | Coverage gate (85% line / 80% branch) in CI | qa-engineer | P1 | P0-CI-01 | S |
+| [x] | P0-CI-03   | Coverage gate (85% line / 80% branch) in CI | qa-engineer | P1 | P0-CI-01 | S |
 | [x] | P0-ARCH-01 | Clean Architecture skeleton + `py.typed` | architect | P0 | P0-ENV-01 | S |
 | [x] | P0-LOG-01  | structlog baseline | devops-engineer | P1 | P0-ARCH-01 | S |
 | [x] | P0-DOC-01  | `docs/PROJECT_CONTEXT.md` | architect | P0 | — | S |
@@ -187,9 +187,9 @@ P0 baseline ─┐
 
 | Status | ID | Title | Owner | Pri | Deps | Cx |
 |---|---|---|---|---|---|---|
-| [ ] | P6-WEB-01 | Local web UI matching the reference design (`pgsd web`) | full-stack | P1 | P4-TUI-01..08, P5-SAFE-01 | L |
+| [x] | P6-WEB-01 | Local web UI matching the reference design (`pgsd web`) | full-stack | P1 | P4-TUI-01..08, P5-SAFE-01 | L |
 
-Implementation, docs, and the 2026-10-29 Mocha/Latte visual comparison are done;
-the Windows event-loop block was fixed on 2026-12-15. The task stays pending until
-the remaining browser acceptance steps pass (Overview row-click navigation,
-mid-run reload and cancel); see `REVIEW.md`.
+Done 2026-12-15: live PostgreSQL 18 browser acceptance passed (Overview row
+click, diff modes, generate, save, dry run, apply, mid-run reload and cancel,
+history, settings, empty re-diff); see `REVIEW.md`. Inherited accessibility
+findings (contrast, main landmark, narrow-viewport overflow) remain open.
