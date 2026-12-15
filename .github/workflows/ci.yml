@@ -92,6 +92,19 @@ jobs:
             --cov-branch \
             --cov-report=xml \
             --cov-report=term-missing
+      - name: Coverage gate (85% line / 80% branch)
+        shell: bash
+        run: |
+          uv run python - <<'EOF'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("coverage.xml").getroot()
+          line = float(root.get("line-rate")) * 100
+          branch = float(root.get("branch-rate")) * 100
+          print(f"line {line:.1f}% (min 85), branch {branch:.1f}% (min 80)")
+          sys.exit(0 if line >= 85 and branch >= 80 else 1)
+          EOF
       - name: Upload coverage
         if: matrix.os == 'ubuntu-24.04'
         uses: actions/upload-artifact@v4

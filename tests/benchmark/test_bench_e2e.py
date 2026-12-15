@@ -5,7 +5,7 @@ import psycopg
 import pytest
 
 from domain.database import Database
-from presentation.composition import open_inspectors
+from presentation.composition import EVENT_LOOP_FACTORY, open_inspectors
 from tests.benchmark.conftest import PipelineRun, run_pipeline
 from tests.benchmark.workload import BenchWorkload, count_objects, seed_sql
 
@@ -41,7 +41,9 @@ def test_postgres_pipeline_at_ten_thousand_objects(
             total_elapsed = perf_counter() - started
             return pipeline, source, inspect_source, inspect_target, total_elapsed
 
-    pipeline, source, inspect_source, inspect_target, total = asyncio.run(measure())
+    pipeline, source, inspect_source, inspect_target, total = asyncio.run(
+        measure(), loop_factory=EVENT_LOOP_FACTORY
+    )
     phase_seconds = dict(pipeline.phase_seconds)
     objects = count_objects(source) + len(source.extensions)
     deltas = len(pipeline.deltas)
@@ -57,3 +59,27 @@ def test_postgres_pipeline_at_ten_thousand_objects(
     assert objects >= 10_000
     assert minimum_deltas <= deltas <= maximum_deltas
     assert total < 10.0
+
+
+@pytest.mark.benchmark
+@pytest.mark.integration
+def test_postgres_inspect_at_one_thousand_objects(pg_test_dsn: str) -> None:
+    """M1 exit gate: snapshot of a 1000-object schema completes in under 2 s."""
+    workload = BenchWorkload(tables=64, views=8, functions=8, sequences=8)
+    with psycopg.connect(pg_test_dsn, autocommit=True) as connection:
+        connection.execute(seed_sql(workload, "source"))
+
+    async def measure() -> tuple[Database, float]:
+        async with open_inspectors(pg_test_dsn, pg_test_dsn, schemas=[workload.schema]) as (
+            inspector,
+            _unused,
+        ):
+            started = perf_counter()
+            database = await inspector.inspect()
+            return database, perf_counter() - started
+
+    database, elapsed = asyncio.run(measure(), loop_factory=EVENT_LOOP_FACTORY)
+    objects = count_objects(database) + len(database.extensions)
+    print(f"bench inspect objects={objects} inspect={elapsed:.3f}s")
+    assert objects >= 1_000
+    assert elapsed < 2.0
