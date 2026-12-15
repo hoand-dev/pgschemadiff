@@ -148,6 +148,9 @@ class SecurityMiddleware:
                 ]
                 if request.url.path.startswith("/api/"):
                     headers.append((b"cache-control", b"no-store"))
+                else:
+                    # Revalidate pages and assets so an upgraded server never runs stale JS.
+                    headers.append((b"cache-control", b"no-cache"))
                 message["headers"] = [*message.get("headers", []), *headers]
             await send(message)
 

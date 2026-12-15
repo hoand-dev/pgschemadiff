@@ -129,6 +129,8 @@ def test_security_and_api_cache_headers_are_present(authed_client: TestClient) -
     assert page.headers["x-content-type-options"] == "nosniff"
     assert page.headers["referrer-policy"] == "no-referrer"
     assert api.headers["cache-control"] == "no-store"
+    # Pages and assets revalidate, so an upgraded server never runs stale JS.
+    assert page.headers["cache-control"] == "no-cache"
 
 
 def test_authenticated_real_static_assets_are_served() -> None:
