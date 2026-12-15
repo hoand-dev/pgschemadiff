@@ -7,8 +7,7 @@
 - `TASK_INDEX.md` — execution queue, dependencies, and milestone status.
 - `DAILY_LOG.md` — append-only run history.
 - `ORCHESTRATOR.md` — coordination rules and state-file schemas.
-- `PROGRESS.md` — obsolete prototype tracker; archive move pending.
-- `REVIEW.md` — review of the 2026-05 `init` prototype; archive move pending.
+- `REVIEW.md` — review records: the 2026-05 `init` prototype review and Phase 6 web UI verification notes.
 
 ## `docs/` top-level
 
@@ -17,9 +16,8 @@
 - `ROADMAP.md` — phases, milestone gates, and risks.
 - `PROJECT_CONTEXT.md` — current project snapshot and implementation history.
 - `architecture.md` — package layers, data flow, and testing tiers.
-- `api.md` — API reference.
+- `api.md` — reference for profile models, the profile loader, `pgsd web`, and `MigrationWriter`.
 - `ui-design.md` — Textual TUI implementation contract.
-- `migration.md` — legacy package migration guide; archive move pending.
 
 ## User guide (`docs/guide/`)
 
@@ -27,6 +25,7 @@
 - `guide/getting-started.md` — install, compare, generate, dry-run, and apply.
 - `guide/cli.md` — CLI options, output streams, rename files, and exit codes.
 - `guide/tui.md` — profile configuration, screens, commands, and apply flow.
+- `guide/web.md` — local web UI launch, views, profile editing, and apply flow.
 - `guide/bundles.md` — bundle files, checksums, transactions, and resume behavior.
 - `guide/risk-and-safety.md` — risk levels, approval gates, and review workflow.
 - `guide/limitations.md` — supported objects and known limits.
@@ -73,7 +72,8 @@
 
 ## Archive (`docs/archive/`)
 
-- Archive directory is ready but currently empty. `PROGRESS.md`, `REVIEW.md`, and `docs/migration.md` remain at their original paths because Windows ACLs block the required `git mv` operations.
+- `PROGRESS.md` — obsolete prototype tracker (superseded by `AI_STATE.md` and `docs/ROADMAP.md`).
+- `migration.md` — legacy flat-prototype to package migration guide.
 
 ## Naming convention
 

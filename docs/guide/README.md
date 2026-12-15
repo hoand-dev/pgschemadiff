@@ -24,5 +24,5 @@ Use `postgresql://app@localhost/current`-style URLs in CLI examples. Supply
 secrets through `PGPASSWORD`, `.pgpass`, or a protected profile file; do not
 commit credentials.
 
-`docs/api.md`, `docs/migration.md`, `PROGRESS.md`, and `REVIEW.md` are legacy
-references, not maintained user guides.
+`docs/api.md` is a class reference and `REVIEW.md` holds review records; neither is
+a user guide. Obsolete prototype documents live in `docs/archive/`.

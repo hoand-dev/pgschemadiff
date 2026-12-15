@@ -1,5 +1,5 @@
 # AI_STATE.md
-_Last updated: 2026-10-26_
+_Last updated: 2026-12-15_
 
 RUN_ID: 2026-10-23-1
 STATE: ACTIVE
@@ -21,6 +21,7 @@ Goal: inspect two Postgres DBs, show schema diff, generate safe migration SQL.
 - Phase 2 complete: `pgsd diff`, comparators, rename/ignore rules, dependencies, topo-sort, and tests done. M2 reached at unit level; Docker integration not run locally.
 - P3-RISK-01, P3-SQL-01..06, P3-TX-01, P3-OUT-01, P3-APPLY-01, P3-CLI-01 done; `pgsd generate` and `pgsd apply` shipped; TD-RISK-01, P3-TEST-01 and P3-TEST-02 done. **M3 reached 2026-10-26** (CI `aeef321`). TD-INSPECT-01, TD-INSPECT-02, TD-EMIT-01 done; CI `0c9536b`: PG18 corpus 48 passed, 0 xfail.
 - Phase 3b: P3-MVPB-01..10 done (views, matviews, functions, procedures, sequences, enums, triggers, RLS policies, composite and domain types). **M4 reached 2026-10-26** (CI `c8bb1c9`: 136 PG18 integration passed).
+- Phase 6: P6-WEB-01 implemented on branch `p6-web-ui`; Windows event loop fixed 2026-12-15; remaining browser acceptance: Overview row-click navigation, mid-run reload and cancel.
 - Phase 4: P4-TUI-02..08 done; every TUI view reads real profiles, comparisons, bundles, apply events and target history. **M5 reached 2026-10-26** (CI `52b6eb9`: 142 PG18 integration passed).
 
 ---
@@ -45,13 +46,13 @@ Goal: inspect two Postgres DBs, show schema diff, generate safe migration SQL.
 - None.
 
 ## Needs Human
-- [ ] legacy-prototype-cleanup | `presentation/app.py`, `presentation/screens/`, `presentation/widgets/`, `presentation/styles.tcss`, `presentation/tui/_mock.py`, `presentation/tui/screens/ai.py` and their legacy tests are unused but still shipped in the wheel; deletion is blocked by the repo-file-acl issue. | options: fix ACL then delete / keep | since: 2026-10-27
 - [ ] release-0.1.0 | First PyPI release: add pending trusted publishers on PyPI/TestPyPI, create GitHub environments `pypi`/`testpypi` with reviewers (see `docs/RELEASING.md`); then approve TestPyPI dry run and tag `v0.1.0`. | options: do setup / postpone release | since: 2026-10-26
 - [ ] P1-TEST-02 | Inspector integration tests: PR #3 was closed by human; do not recreate without direction. | options: authorize a new attempt / leave M1 caveat open | since: 2026-06-22
 - [ ] repo-branch-protection | GitHub branch protection not confirmed (linear history / merge-commit policy). | options: confirm settings / leave unconfirmed | since: 2026-06-20 (non-blocking)
-- [ ] repo-file-acl | Tracked files are owned by another SID; the working account has `RX,W` only, so delete/rename fail (`git mv`, `git checkout`, `uv sync` on `.venv`). Blocks archiving `PROGRESS.md`, `REVIEW.md`, `docs/migration.md` into `docs/archive/`. | options: fix ownership/ACL / keep files in place | since: 2026-10-23-1
 
 ## Resolved
+- 2026-12-15: repo-file-acl resolved (account has full control; `git mv` works). Legacy prototype modules and duplicate legacy tests deleted; `PROGRESS.md` and `docs/migration.md` archived to `docs/archive/`.
+- 2026-12-15: Phase 6 Windows Psycopg event-loop block fixed (selector loop for CLI, TUI, web); post-apply re-diff and fingerprint column-order bugs fixed.
 - Phase 1 complete; `pgsd inspect` shipped. P1-TEST-02 remains needs-human.
 - Phase 2 complete; `pgsd diff` shipped and M2 reached at unit level.
 - P3-RISK-01 and P3-SQL-01 complete on `main`.

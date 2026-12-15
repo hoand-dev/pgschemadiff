@@ -30,6 +30,11 @@ configuration. The server remains loopback-only; no host-binding option is
 provided. Profiles and PostgreSQL connection configuration follow the same
 conventions as the TUI.
 
+Creating, editing, or deleting a profile re-reads `profiles.yaml` first, so
+edits made outside the web UI are kept, then rewrites the whole file. YAML
+comments and custom key order are not preserved. A blank lock or statement
+timeout on the Apply view uses the default shown in Settings.
+
 ## Views and limits
 
 The UI includes Connection, Overview, Diff, Migration, Apply, History, and

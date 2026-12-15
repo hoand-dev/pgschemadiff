@@ -1,7 +1,7 @@
 # Migration: flat prototype → src/pgschemadiff package
 
 This guide walks through reorganising the current flat-file prototype into the
-target `src/pgschemadiff/` package layout described in [`architecture.md`](architecture.md).
+target `src/pgschemadiff/` package layout described in [`architecture.md`](../architecture.md).
 
 Until this migration is done the app **cannot be run** — the Python import paths in
 every source file reference `pgschemadiff.presentation.*`, `pgschemadiff.domain.*`, etc.,

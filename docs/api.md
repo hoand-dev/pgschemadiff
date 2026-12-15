@@ -4,7 +4,7 @@ Complete reference for all public classes and methods in pgschemadiff.
 
 ---
 
-## Domain Models — `profile.py`
+## Domain Models — `domain/models/profile.py`
 
 ### `ConnectionInfo`
 
@@ -31,7 +31,7 @@ class ConnectionInfo(BaseModel):
 **Example**
 
 ```python
-from profile import ConnectionInfo
+from domain.models import ConnectionInfo
 
 conn = ConnectionInfo(host="localhost", port=5432, database="app_dev", user="henrik")
 conn.display()  # "postgres://henrik@localhost:5432/app_dev"
@@ -76,7 +76,7 @@ class Profile(BaseModel):
 **Example**
 
 ```python
-from profile import Profile, ConnectionInfo
+from domain.models import ConnectionInfo, Profile
 
 profile = Profile(
     name="dev → staging",
@@ -95,12 +95,11 @@ object does not exclude its parent or children.
 
 ---
 
-## Infrastructure — `yaml_loader.py`
+## Infrastructure — `infrastructure/config/yaml_loader.py`
 
 ### `ProfileLoader`
 
-Reads and writes profiles from/to a YAML file. Located (in target structure) at
-`infrastructure/config/yaml_loader.py`.
+Reads and writes profiles from/to a YAML file.
 
 ```python
 class ProfileLoader:
@@ -120,11 +119,13 @@ class ProfileLoader:
 #### `load() -> list[Profile]`
 
 Reads the YAML file and returns all profiles. Returns `[]` if the file doesn't exist
-or has no `profiles` key. Validates each entry with `Profile.model_validate()`.
+or has no `profiles` key. Validates each entry with `Profile.model_validate()`; an
+invalid entry raises `ProfileLoadError` naming its position, profile name, and first
+invalid field, never the submitted values.
 
 ```python
 from pathlib import Path
-from yaml_loader import ProfileLoader
+from infrastructure.config.yaml_loader import ProfileLoader
 
 loader = ProfileLoader(Path("profiles.yaml"))
 profiles = loader.load()   # list[Profile], empty list if file missing
@@ -137,7 +138,8 @@ Serialises the profile list back to YAML using
 directories if needed, writes to a uniquely named temporary file beside the
 configuration file, then atomically replaces the configuration with
 `os.replace`. If saving fails, the temporary file is removed and the original
-configuration remains intact.
+configuration remains intact. The file is regenerated from the models, so YAML
+comments and custom key order are not preserved.
 
 ```python
 loader.save(profiles)   # overwrites config_path with updated data
@@ -163,118 +165,6 @@ profiles:
     schemas: [public, billing, audit]
     ignore_patterns: ["temp_*", "_migrations"]
     mode: schema-only
-```
-
----
-
-## Presentation — `app.py`
-
-### `PgSchemaDiffApp`
-
-Top-level Textual application. Loads profiles on mount and pushes `HomeScreen`.
-
-```python
-class PgSchemaDiffApp(App):
-    CSS_PATH = "styles.tcss"
-    TITLE = "pgschemadiff"
-
-    def __init__(self, config_path: Path) -> None: ...
-    def on_mount(self) -> None: ...
-```
-
-| Attribute | Value |
-|-----------|-------|
-| `CSS_PATH` | `"styles.tcss"` (Catppuccin Mocha theme) |
-| `TITLE` | `"pgschemadiff"` |
-
-**Constructor**
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `config_path` | `Path` | Passed to `ProfileLoader`; resolved by `__main__` |
-
-**Lifecycle**
-
-1. `on_mount` → `ProfileLoader(config_path).load()` → `push_screen(HomeScreen(profiles))`
-
----
-
-## Presentation — `home.py`
-
-### `HomeScreen`
-
-Main screen: two-pane layout (profile list on the left, detail panel on the right).
-
-```python
-class HomeScreen(Screen):
-    BINDINGS = [...]
-
-    def __init__(self, profiles: list[Profile]) -> None: ...
-```
-
-**BINDINGS**
-
-| Key | Action | Wired |
-|-----|--------|-------|
-| `n` | `action_new_profile` | ❌ shows notification only |
-| `e` | `action_edit_profile` | ❌ shows notification only |
-| `d` | `action_delete_profile` | ✅ full modal confirm + list update |
-| `enter` | `action_compare` | ⚠️ shows notification only |
-| `?` | `action_help` | ✅ shows key-bindings notification |
-| `q` | `action_quit` | ✅ built-in |
-
-**Key internal methods**
-
-| Method | Description |
-|--------|-------------|
-| `_render_detail(profile)` | Updates the right-hand detail pane for the given profile (or clears it if `None`) |
-| `_start_compare(profile)` | Stub — shows a `notify()` toast; will push `ComparingScreen` when implemented |
-| `action_delete_profile()` | Pushes `ConfirmDialog`, then removes the profile from list and in-memory state on confirm |
-
-**Widget tree (compose)**
-
-```
-HomeScreen
-└── Header
-└── Horizontal#home-container
-    ├── Vertical#profile-list-pane
-    │   ├── Static#profile-list-title
-    │   └── ListView#profile-list
-    │       └── ProfileListItem × N
-    └── Vertical#detail-pane
-        ├── Static#detail-title
-        ├── Static#field-source  .field-row
-        ├── Static#field-target  .field-row
-        ├── Static#field-schemas .field-row
-        ├── Static#field-ignore  .field-row
-        ├── Static#field-mode    .field-row
-        └── Horizontal#detail-actions
-            ├── Button#btn-compare  .-primary
-            ├── Button#btn-edit
-            └── Button#btn-test
-└── Footer
-```
-
----
-
-## Presentation — `profile_item.py`
-
-### `ProfileListItem`
-
-A `ListItem` subclass that holds a reference to a `Profile` and renders its name
-and summary in two lines.
-
-```python
-class ProfileListItem(ListItem):
-    def __init__(self, profile: Profile) -> None: ...
-    profile: Profile   # attached Profile object, accessible on selection
-```
-
-**Rendered output**
-
-```
-▸ dev → staging
-  localhost / staging.db.local
 ```
 
 ---

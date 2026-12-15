@@ -246,3 +246,22 @@ visual mismatch. Task 10 browser acceptance remains open for Overview row-click
 navigation and any spacing fixes; this pass records differences without changing
 the UI. Task 11 browser acceptance remains incomplete for mid-run reload and
 cancellation.
+
+## Resolution update (2026-12-15)
+
+- **Post-apply re-diff:** fixed. The column comparator ignores physical column
+  position (`a8746af`), and schema fingerprints exclude column order
+  (`8c77da5`), so a mid-table `ADD COLUMN` re-diffs empty and passes the
+  post-apply verification. Verified on PostgreSQL 18.
+- **Windows Psycopg event loop:** fixed in `96a8ac2`. CLI, TUI, and web run on
+  a selector event loop; verified against PostgreSQL 18 from Windows, and the
+  CI unit job now includes a Windows runner.
+- **Branch review (2026-12-15):** profile mutations re-read `profiles.yaml`
+  before saving, connectivity checks time out after 5 s, blank Apply timeouts
+  use defaults, invalid profile entries are named in the load error, the web
+  run registry keeps the 20 most recent finished runs, and the token redirect
+  cannot leave the site. The legacy prototype modules and duplicate legacy
+  tests were deleted. `Profile.mode` stays a plain string: load-time rejection
+  would block every profile, so unsupported modes are still refused at compare.
+- Still open: Task 10 Overview row-click navigation and Task 11 mid-run reload
+  and cancel browser acceptance.

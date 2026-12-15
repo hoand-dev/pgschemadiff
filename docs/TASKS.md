@@ -189,6 +189,7 @@ P0 baseline ─┐
 |---|---|---|---|---|---|---|
 | [ ] | P6-WEB-01 | Local web UI matching the reference design (`pgsd web`) | full-stack | P1 | P4-TUI-01..08, P5-SAFE-01 | L |
 
-Implementation and docs are delivered, but task remains pending until live
-PostgreSQL visual verification and direct Mocha/Latte reference comparison are
-completed in a supported environment; see `REVIEW.md` and the task report.
+Implementation, docs, and the 2026-10-29 Mocha/Latte visual comparison are done;
+the Windows event-loop block was fixed on 2026-12-15. The task stays pending until
+the remaining browser acceptance steps pass (Overview row-click navigation,
+mid-run reload and cancel); see `REVIEW.md`.

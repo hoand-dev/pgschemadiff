@@ -8,7 +8,7 @@
 | Phase 3a | Migration generator (MVP-A) | M3: round-trip integration test green for MVP-A scope; `pgsd generate` + `pgsd apply` end-to-end | ✅ M3 reached 2026-10-26: PG18 round-trip corpus 48 passed, 0 xfail (CI `0c9536b`) |
 | Phase 3b | MVP-B object types | M4: views, matviews, functions, procedures, sequences, enums, triggers, RLS policies, composite/domain types all covered with round-trip tests | ✅ M4 reached 2026-10-26: all ten object types round-trip on PG18 (CI `c8bb1c9`: 136 integration passed) |
 | Phase 4 | TUI | M5: Textual TUI ships with the screens specified in `docs/ui-design.md` | ✅ M5 reached 2026-10-26 (CI `52b6eb9`): all seven views wired to real use cases; panels without a data source hidden (see `docs/ui-design.md` §10) |
-| **Phase 6** | Local web UI | P6-WEB-01: seven real-data browser views, local token-protected server, docs, frontend and package gates | Implemented; live PostgreSQL visual check blocked on Windows Psycopg ProactorEventLoop; direct Mocha/Latte reference comparison pending |
+| **Phase 6** | Local web UI | P6-WEB-01: seven real-data browser views, local token-protected server, docs, frontend and package gates | Implemented; Mocha/Latte visual comparison done 2026-10-29; Windows event loop fixed 2026-12-15; browser acceptance of row-click navigation and mid-run reload/cancel pending |
 | Phase 5 | Production readiness | M6: HTML report, i18n, benchmark suite (10k objects < 10s), PyPI release, safe-migration cookbook | All tasks done 2026-10-27 (CI `44af1f2`), plus P5-SAFE-01 source-state guard; M6 waits only on the first PyPI publish (human setup in `docs/RELEASING.md`) |
 
 ## Milestone exit criteria — details

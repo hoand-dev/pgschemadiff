@@ -48,3 +48,6 @@ htmlcov/
 # Project artifacts
 migrations/local/
 *.log
+
+# Brainstorm companion runtime files (pids, logs, session tokens)
+.superpowers/brainstorm/
