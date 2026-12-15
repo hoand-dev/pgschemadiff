@@ -51,6 +51,28 @@ function findConnectionView(element) {
   return null;
 }
 
+function findMigrationView(element) {
+  if (!element || typeof element !== 'object') return null;
+  if (element.type?.name === 'MigrationView') return element;
+  const children = element.props?.children;
+  for (const child of Array.isArray(children) ? children : [children]) {
+    const match = findMigrationView(child);
+    if (match) return match;
+  }
+  return null;
+}
+
+function findClass(element, className) {
+  if (!element || typeof element !== 'object') return null;
+  if (element.props?.className?.split(/\s+/).includes(className)) return element;
+  const children = element.props?.children;
+  for (const child of Array.isArray(children) ? children : [children]) {
+    const match = findClass(child, className);
+    if (match) return match;
+  }
+  return null;
+}
+
 function collectText(element) {
   if (element == null || typeof element === 'boolean') return '';
   if (typeof element === 'string' || typeof element === 'number') return String(element);
@@ -134,6 +156,37 @@ test('stale generic Not found error is not presented as a missing apply run', (t
   const markupText = collectText(appModule.exports.App());
 
   assert.doesNotMatch(markupText, /Not found\./);
+});
+
+test('migration risk and output-directory controls expose their styled native controls', (t) => {
+  const originals = {
+    window: globalThis.window,
+    localStorage: globalThis.localStorage,
+    PopStateEvent: globalThis.PopStateEvent,
+  };
+  globalThis.window = { location: { pathname: '/migration', search: '' } };
+  globalThis.localStorage = { getItem: () => null };
+  globalThis.PopStateEvent = class {};
+  t.after(() => {
+    globalThis.window = originals.window;
+    globalThis.localStorage = originals.localStorage;
+    globalThis.PopStateEvent = originals.PopStateEvent;
+  });
+
+  const migrationElement = findMigrationView(appModule.exports.App());
+  assert.ok(migrationElement);
+  const migrationView = migrationElement.type(migrationElement.props);
+  const riskLabel = findClass(migrationView, 'migration-risk');
+  const riskSelect = findClass(migrationView, 'migration-risk-select');
+  const outputDirectory = findClass(migrationView, 'migration-output-dir');
+
+  assert.ok(riskLabel, 'max risk label should expose its style hook');
+  assert.ok(riskSelect, 'risk select should expose its style hook');
+  assert.ok(outputDirectory, 'output-directory input should expose its style hook');
+  assert.equal(riskLabel.type, 'label');
+  assert.equal(riskSelect.type, 'select');
+  assert.equal(outputDirectory.type, 'input');
+  assert.equal(outputDirectory.props['aria-label'], 'output directory');
 });
 
 test('connection view receives profile mutation actions and apply guard', (t) => {

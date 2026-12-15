@@ -591,6 +591,7 @@ html, body {
 }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--mauve); }
 .field .help { color: var(--overlay0); font-size: 11px; }
+
 .profile-form-grid,
 .profile-connection-grid {
   display: grid;
@@ -813,6 +814,59 @@ kbd {
 .section-h .crumb .sep { color: var(--surface2); margin: 0 5px; }
 .section-h .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 
+/* Migration controls */
+.migration-risk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--subtext0);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.migration-risk-select,
+.migration-output-dir {
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--surface1);
+  border-radius: 3px;
+  background-color: var(--mantle);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.migration-risk-select {
+  min-block-size: 0;
+  min-width: 100px;
+  padding-right: 26px;
+  appearance: none;
+  cursor: pointer;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--subtext0) 50%),
+    linear-gradient(135deg, var(--subtext0) 50%, transparent 50%);
+  background-position: calc(100% - 11px) 50%, calc(100% - 7px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+}
+.migration-risk-select:hover,
+.migration-output-dir:hover { border-color: var(--overlay0); }
+.migration-risk-select:focus-visible,
+.migration-output-dir:focus-visible {
+  border-color: var(--mauve);
+  outline: 2px solid var(--mauve);
+  outline-offset: 2px;
+}
+.migration-risk-select option { background: var(--base); color: var(--text); }
+.migration-output-dir {
+  width: 180px;
+  min-width: 0;
+  caret-color: var(--mauve);
+}
+.migration-output-dir::placeholder { color: var(--subtext1); opacity: 1; }
+:root[data-theme="mocha"] .migration-risk-select { color-scheme: dark; }
+:root[data-theme="latte"] .migration-risk-select { color-scheme: light; }
+
 /* Split panes */
 .split-h {
   display: grid;
@@ -892,6 +946,14 @@ kbd {
 }
 .note.warn { border-left-color: var(--yellow); color: var(--subtext1); }
 .note.err { border-left-color: var(--red); color: var(--subtext1); }
+.note-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.note-link:hover { text-decoration-thickness: 2px; }
+.note-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 2px; }
 
 .path-row {
   font-size: 11.5px;

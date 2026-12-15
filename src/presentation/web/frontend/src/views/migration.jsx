@@ -14,9 +14,9 @@ export function MigrationView({ migration, busy = {}, onGenerate, onWriteBundle 
   const sql = rollback ? migration?.down_sql : migration?.up_sql;
   return <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
     <div className="section-h"><h2>Migration script</h2><div className="right">
-      <label>max risk <select value={maxRisk} onChange={(e) => setMaxRisk(e.target.value)}>{['safe', 'warning', 'dangerous', 'destructive'].map((risk) => <option key={risk}>{risk}</option>)}</select></label>
+      <label className="migration-risk">max risk <select className="migration-risk-select" value={maxRisk} onChange={(e) => setMaxRisk(e.target.value)}>{['safe', 'warning', 'dangerous', 'destructive'].map((risk) => <option key={risk}>{risk}</option>)}</select></label>
       <button type="button" className="btn primary" disabled={busy.generate} onClick={() => onGenerate(maxRisk)}>generate</button>
-      <input aria-label="output directory" value={outputDir} onChange={(e) => setOutputDir(e.target.value)} placeholder="output directory" />
+      <input className="migration-output-dir" aria-label="output directory" value={outputDir} onChange={(e) => setOutputDir(e.target.value)} placeholder="output directory" />
       <button type="button" className="btn" disabled={!migration || !outputDir.trim() || busy.writeBundle} onClick={() => onWriteBundle(outputDir)}>save bundle</button>
       <button type="button" className="btn" disabled={!migration?.written_path} onClick={() => navigate('apply')}>apply →</button>
     </div></div>

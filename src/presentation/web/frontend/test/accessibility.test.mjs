@@ -50,6 +50,8 @@ const profileModalModule = await load('src/views/profile-modal.jsx', {
     return [profileState[index], (value) => { profileState[index] = typeof value === 'function' ? value(profileState[index]) : value; }];
   },
 });
+const overviewModule = await load('src/views/overview.jsx');
+const diffModule = await load('src/views/diff.jsx');
 
 test('modal exposes dialog semantics, traps focus, restores focus and closes on Escape', () => {
   const originalDocument = globalThis.document;
@@ -139,7 +141,21 @@ test('history runs are selectable with keyboard-operable buttons', () => {
   assert.match(markup, /<button[^>]*aria-pressed="false"[^>]*>bundle-2<\/button>/);
 });
 
-test('saved profile switch actions stay visible and disable the active profile', () => {
+test('empty-state connection links expose the shared accessible link style', () => {
+  const overview = renderToStaticMarkup(React.createElement(overviewModule.OverviewView, {
+    comparison: null,
+    onNavigate: () => {},
+  }));
+  const diff = renderToStaticMarkup(React.createElement(diffModule.DiffView, {
+    comparison: null,
+    onNavigate: () => {},
+  }));
+
+  assert.match(overview, /<a(?=[^>]*href="\/connection")(?=[^>]*class="note-link")[^>]*>Go to connection<\/a>/);
+  assert.match(diff, /<a(?=[^>]*href="\/connection")(?=[^>]*class="note-link")[^>]*>Go to connection<\/a>/);
+});
+
+test('saved profile switches use chip styling and disable the active profile', () => {
   const selected = {
     name: 'development',
     source: { display: 'postgres://reader@localhost/dev', host: 'localhost', database: 'dev', user: 'reader' },

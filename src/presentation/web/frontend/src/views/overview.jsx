@@ -52,7 +52,7 @@ export function OverviewView({ comparison, busy = {}, onReDiff, onGenerate, onPi
         <div className="section-h"><h2>Overview</h2></div>
         <div className="note">
           No comparison yet. Select a profile and compare schemas.{' '}
-          <a href="/connection" onClick={(event) => { event.preventDefault(); onNavigate('connection'); }}>Go to connection</a>
+          <a className="note-link" href="/connection" onClick={(event) => { event.preventDefault(); onNavigate('connection'); }}>Go to connection</a>
         </div>
       </div>
     );

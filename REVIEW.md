@@ -174,7 +174,7 @@ The `dsn()` return value, if ever logged or included in an exception message, le
 | 12 | P5 | Style | `styles.tcss:97` | Dead CSS selectors never matched by any widget |
 
 
-## P6-WEB-01 visual verification (2026-10-28)
+## P6-WEB-01 visual verification (2026-10-28; initial status)
 
 - The web adapter and its seven views are implemented, but the required Step 2
   live check against a real PostgreSQL database was not completed. Prior Task 10
@@ -189,3 +189,60 @@ The `dsn()` return value, if ever logged or included in an exception message, le
 - Known inherited findings from Task 10 remain: low-contrast text, missing main
   landmark, Sidebar “changes only” label, and horizontal overflow at narrow
   viewport. These were outside Task 13 scope and are not claimed fixed.
+
+## P6-WEB-01 visual acceptance update (2026-10-29)
+
+This supersedes the initial visual-verification status above. Compared the app
+with `docs/ui-design/reference/pgschemadiff.html` side by side at 1440×900 in
+Mocha and Latte. All seven views were reviewed: Connection, Overview, Diff,
+Migration, Apply, History, and Settings. The live app used WSL and isolated
+PostgreSQL 18.6 source/target fixtures; no Windows Psycopg event-loop workaround
+was used.
+
+### Verified differences
+
+- **Connection:** the web view shows the selected profile, connection details,
+  and read-only compare options. The reference mock additionally shows database
+  stats, status chips, and editable-looking options; those are not web features.
+- **Overview:** the fixture has 10 changes versus 25 in the reference mock.
+  The web view omits the mock AI-review and dependency-graph panels. `DROP` plus
+  `destructive` filters showed 2/10 rows; resetting both filters restored 10/10.
+- **Diff:** live fixture definitions and DDL differ from the mock sample. The
+  web view provides side, inline, and tree modes, but omits mock AI/copy/accept/
+  skip controls. Unknown ID `not-a-delta` displayed an “Unknown delta ID” state
+  with valid delta navigation buttons; the page remained usable.
+- **Migration:** the web view rendered the actual 49-line, 3-unit bundle and
+  non-executable rollback notes. The reference uses a mock 97-line script and
+  side execution-plan/lock-estimate panels; lock estimates are intentionally
+  omitted by the web adapter.
+- **Apply:** the web view showed the validated fixture bundle, options, and
+  pre-flight status. The reference shows richer mock checklist data.
+- **History:** the web view showed the real applied run and its three units;
+  the reference shows nine mock runs and a timeline.
+- **Settings:** the web view exposes the documented read-only settings subset
+  and theme toggle; reference-only editor, typography, AI, and telemetry panels
+  are intentionally absent.
+- Shared profile labels, counts, and schema-tree contents differ because the
+  reference is a fixed demo while the app shows the live fixture.
+
+### Remaining interaction findings
+
+- The earlier apply run completed successfully with three units; reload after
+  completion restored its event log. Mid-run reload was not tested.
+- Cancel on the completed run returned HTTP 409, `Run has finished.` Mid-run
+  cancellation remains unverified because the fixture run completed in 0s.
+- Post-apply re-diff failed with HTTP 400, `Could not compare database schemas.`
+  Direct WSL reproduction identified `DiffError: Unsupported column position
+  change for "public"."full_name"`: `customers.full_name` is position 3 in the
+  source fixture and position 4 in the migrated target (PostgreSQL appends the
+  added column). The comparison therefore remains at the pre-apply 10/10 result;
+  zero-change re-diff is not verified.
+- A fresh bundle was generated and saved only under the isolated temporary
+  `/tmp/pgsd-visual/latte-acceptance` directory to review the validated Apply
+  state. No second apply was run.
+
+The post-apply column-order comparison failure is a functional follow-up, not a
+visual mismatch. Task 10 browser acceptance remains open for Overview row-click
+navigation and any spacing fixes; this pass records differences without changing
+the UI. Task 11 browser acceptance remains incomplete for mid-run reload and
+cancellation.

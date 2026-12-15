@@ -29,7 +29,7 @@ function EmptyDiff({ children, onNavigate }) {
       <div className="section-h"><h2>Diff</h2></div>
       <div className="note">
         {children}{' '}
-        <a href="/connection" onClick={(event) => { event.preventDefault(); onNavigate('connection'); }}>Connection</a>
+        <a className="note-link" href="/connection" onClick={(event) => { event.preventDefault(); onNavigate('connection'); }}>Go to connection</a>
       </div>
     </div>
   );
