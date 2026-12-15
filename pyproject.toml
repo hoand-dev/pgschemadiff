@@ -98,24 +98,6 @@ target-version = "py313"
 src = ["src", "tests"]
 extend-exclude = [
     "migrations",
-    # Root-level Home prototype (preserved from main's "init" commit)
-    "app.py", "home.py", "profile.py", "profile_detail.py",
-    "profile_item.py", "yaml_loader.py",
-    # Legacy prototype migrated into src/ via consolidation of exploration branches
-    "src/presentation/app.py",
-    "src/presentation/screens",
-    "src/presentation/widgets",
-    "src/domain/models",
-    "src/infrastructure/config",
-    # Legacy top-level tests from exploration branches (duplicate coverage)
-    "tests/test_domain_models.py",
-    "tests/test_home_screen.py",
-    "tests/test_models.py",
-    "tests/test_profile.py",
-    "tests/test_screens.py",
-    "tests/test_yaml_loader.py",
-    "tests/domain",
-    "tests/infrastructure",
 ]
 
 [tool.ruff.lint]
@@ -148,9 +130,6 @@ ignore = [
 # Domain is pure-sync by design (ASYNC); Pydantic field-type imports must stay
 # at runtime for model_rebuild() / get_type_hints() resolution (TC001-TC003).
 "src/domain/**" = ["ASYNC", "TC001", "TC002", "TC003"]
-# Mock-data module: verbatim SQL/DDL literals from the design prototype are
-# kept on one line each so they read like the generated migration output.
-"src/presentation/tui/_mock.py" = ["E501", "RUF001"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["application", "domain", "infrastructure", "presentation", "shared"]
@@ -186,31 +165,6 @@ mypy_path = "src"
 namespace_packages = true
 explicit_package_bases = true
 files = ["src", "tests"]
-exclude = [
-    # Root-level Home prototype
-    "^app\\.py$",
-    "^home\\.py$",
-    "^profile\\.py$",
-    "^profile_detail\\.py$",
-    "^profile_item\\.py$",
-    "^yaml_loader\\.py$",
-    "^__main__\\.py$",
-    # Legacy prototype migrated into src/ via consolidation
-    "src/presentation/app\\.py$",
-    "src/presentation/screens/",
-    "src/presentation/widgets/",
-    "src/domain/models/",
-    "src/infrastructure/config/",
-    # Duplicate legacy tests from exploration branches
-    "tests/test_domain_models\\.py$",
-    "tests/test_home_screen\\.py$",
-    "tests/test_models\\.py$",
-    "tests/test_profile\\.py$",
-    "tests/test_screens\\.py$",
-    "tests/test_yaml_loader\\.py$",
-    "tests/domain/",
-    "tests/infrastructure/",
-]
 
 [tool.pydantic-mypy]
 init_forbid_extra = true
@@ -245,10 +199,6 @@ addopts = [
     "--strict-config",
     "--showlocals",
     "--tb=short",
-    # Legacy prototype tests from consolidated exploration branches —
-    # canonical coverage lives under tests/unit/. Skip duplicates that
-    # depend on the unfinished ComparingScreen flow.
-    "--ignore=tests/test_screens.py",
 ]
 asyncio_mode = "auto"
 markers = [
@@ -356,10 +306,7 @@ source_modules = [
     "presentation.timeouts",
     "presentation.i18n_catalog",
     "presentation.i18n",
-    "presentation.app",
     "presentation.report",
-    "presentation.screens",
-    "presentation.widgets",
     "shared",
 ]
 forbidden_modules = ["presentation.web"]

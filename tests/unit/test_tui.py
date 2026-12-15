@@ -43,7 +43,6 @@ from infrastructure.postgres.history import PostgresMigrationHistoryReader
 from presentation.cli.main import app as cli_app
 from presentation.composition import TuiDependencies, create_tui_dependencies
 from presentation.tui import PgsdApp
-from presentation.tui._mock import DIFFS
 from presentation.tui.app import _VIEW_CHORDS
 from presentation.tui.screens.help import HelpScreen
 from presentation.tui.screens.main import MainScreen
@@ -2477,10 +2476,3 @@ async def test_ctrl_b_toggles_sidebar() -> None:
         await pilot.press("ctrl+b")
         await pilot.pause()
         assert sidebar.has_class("hidden")
-
-
-@pytest.mark.unit
-def test_every_diff_has_forward_sql() -> None:
-    for key, obj in DIFFS.items():
-        assert obj.forward, f"{key} missing forward DDL"
-        assert obj.inline, f"{key} missing inline diff"

@@ -1,8 +1,7 @@
-"""The 7 TUI screens, wired to ``presentation/tui/_mock.py``.
+"""The 7 TUI views (tasks ``P4-TUI-02`` … ``P4-TUI-08``).
 
-Each view calls only into the mock data module (and, in future, the matching
-``application/`` use case) — never directly into infrastructure.  This is the
-deliverable of tasks ``P4-TUI-02`` … ``P4-TUI-08``.
+Views render session state supplied through ``presentation.workflow`` and the
+``application/`` use cases — never directly from infrastructure.
 """
 
 from presentation.tui.views.apply import ApplyView

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from domain.models import ConnectionInfo, Profile
 
@@ -65,7 +66,7 @@ def test_profile_is_frozen() -> None:
     src = ConnectionInfo(host="a", database="db", user="u")
     tgt = ConnectionInfo(host="b", database="db", user="u")
     p = Profile(name="test", source=src, target=tgt)
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError, match="frozen"):
         p.name = "changed"  # type: ignore[misc]
 
 

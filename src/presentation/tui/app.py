@@ -1337,12 +1337,3 @@ class PgsdApp(App[None]):
         self.switch_view("apply")
         self._set_hint(":apply — opened")
         message.stop()
-
-
-def run() -> None:
-    """Launch the TUI (used by ``pgsd tui`` and ``pgsd``)."""
-    PgsdApp().run()
-
-
-if __name__ == "__main__":  # pragma: no cover
-    run()
