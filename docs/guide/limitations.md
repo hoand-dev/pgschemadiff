@@ -23,6 +23,10 @@ triggers, and row-level security policies.
 - **`down.sql` is not executable rollback SQL.** It contains irreversibility
   notes only. Prepare a reviewed forward repair, or use your backup/restore
   process.
+- **Column order is not compared.** PostgreSQL appends added columns and has no
+  DDL to reorder them, so the same column may sit at a different position in
+  each database. Use explicit column lists instead of `SELECT *` or positional
+  `INSERT`/`COPY` when order matters.
 - **No table-data comparison is performed.** Use application-specific queries
   or data-validation tooling for row contents and invariants.
 - **TUI profiles with non-empty `ignore_patterns` or a mode other than

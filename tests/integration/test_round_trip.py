@@ -98,6 +98,37 @@ async def test_api_round_trip_applies_bundle_and_rejects_repeat(
 
 
 @pytest.mark.integration
+async def test_rediff_after_mid_table_column_add_is_empty(
+    pg_test_dsn: str,
+    pg_test_dsn2: str,
+    tmp_path: Path,
+) -> None:
+    """A column added mid-table in desired lands last in current; order is ignored."""
+    with psycopg.connect(pg_test_dsn) as connection:
+        connection.execute("CREATE TABLE public.customers (id bigint NOT NULL, email text)")
+    with psycopg.connect(pg_test_dsn2) as connection:
+        connection.execute(
+            "CREATE TABLE public.customers (id bigint NOT NULL, full_name text, email text)"
+        )
+
+    delta_set = await compare_urls(pg_test_dsn, pg_test_dsn2, schemas=None)
+    plan = generate_test_migration(
+        delta_set,
+        max_risk=RiskLevel.DANGEROUS,
+        clock=lambda: datetime(2026, 12, 15, 12, 0, 0, tzinfo=UTC),
+        id_factory=lambda: "pg18-column-order",
+    )
+    bundle_dir = FilesystemMigrationWriter().write(plan, tmp_path)
+    bundle = load_bundle(*FilesystemBundleReader().read(bundle_dir))
+    async with open_executor(pg_test_dsn) as executor:
+        result = await apply_migration(bundle, executor, approve_destructive=False)
+        assert result.status == "applied"
+
+    remaining = await compare_urls(pg_test_dsn, pg_test_dsn2, schemas=None)
+    assert remaining.is_empty()
+
+
+@pytest.mark.integration
 def test_cli_round_trip_redacts_password_and_reports_empty_diff(
     pg_test_dsn: str,
     pg_test_dsn2: str,

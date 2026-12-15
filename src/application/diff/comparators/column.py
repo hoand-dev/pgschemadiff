@@ -34,7 +34,8 @@ class ColumnComparator:
     """Compare columns belonging to one table snapshot pair.
 
     Same-name columns support type, collation assignment, default, and
-    nullability changes.  Position, identity, generated-expression, and
+    nullability changes.  Position differences are ignored; position only
+    orders the emitted deltas.  Identity, generated-expression, and
     collation-removal changes currently have no complete delta representation
     and raise :class:`DiffError`.
     """
@@ -141,8 +142,8 @@ class ColumnComparator:
                 )
             )
 
-        if source.position != target.position:
-            raise DiffError(f"Unsupported column position change for {target_ref.qname.fqn}")
+        # Position (attnum) is physical, not migratable: ADD COLUMN appends and
+        # DROP COLUMN leaves gaps, and PostgreSQL has no DDL to reorder columns.
         if source.identity != target.identity:
             raise DiffError(f"Unsupported identity change for {target_ref.qname.fqn}")
         if (

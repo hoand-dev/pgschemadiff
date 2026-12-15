@@ -191,10 +191,26 @@ def test_removing_collation_raises_diff_error() -> None:
 
 
 @pytest.mark.unit
+def test_physical_position_difference_is_ignored() -> None:
+    # ADD COLUMN always appends and DROP COLUMN leaves attnum gaps, so a migrated
+    # database can hold the same column at another attnum. No DDL reorders columns.
+    table_ref = _table_ref()
+    source = (
+        _column("id", position=1),
+        _column("full_name", position=3, data_type="text"),
+    )
+    target = (
+        _column("id", position=1),
+        _column("full_name", position=4, data_type="text"),
+    )
+
+    assert ColumnComparator().compare_columns(table_ref, source, target) == ()
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize(
     ("source", "target", "field"),
     [
-        pytest.param(_column(position=1), _column(position=2), "position", id="position"),
         pytest.param(
             _column(),
             _column(identity=IdentitySpec(generated=GeneratedTiming.ALWAYS)),
