@@ -213,9 +213,10 @@ class DiffView(Widget):
                         id=f"jump-{index}",
                     )
             if self.mode == "inline":
-                yield from self._inline(delta, source_object, target_object)
+                # Profile roles: target is the current database, source the desired schema.
+                yield from self._inline(delta, target_object, source_object)
             elif self.mode == "tree":
-                yield from self._tree(delta, source_object, target_object)
+                yield from self._tree(delta, target_object, source_object)
             else:
                 yield from self._side(comparison, source_object, target_object)
             yield from self._forward_sql()
@@ -253,11 +254,11 @@ class DiffView(Widget):
     def _inline(
         self,
         delta: DeltaBase,
-        source_object: BaseModel | None,
-        target_object: BaseModel | None,
+        current_object: BaseModel | None,
+        desired_object: BaseModel | None,
     ) -> ComposeResult:
         with Panel("Inline changes", subtitle="typed delta fields"):
-            lines = inline_changes(delta, source_object, target_object)
+            lines = inline_changes(delta, current_object, desired_object)
             if not lines:
                 yield Static("No payload fields on this delta.", classes="diff-line")
             for line in lines:
@@ -275,15 +276,15 @@ class DiffView(Widget):
     def _tree(
         self,
         delta: BaseModel,
-        source_object: BaseModel | None,
-        target_object: BaseModel | None,
+        current_object: BaseModel | None,
+        desired_object: BaseModel | None,
     ) -> ComposeResult:
         with Panel("Tree", subtitle="nested model fields"):
             yield from _tree_lines("delta", delta, 0)
-            if source_object is not None:
-                yield from _tree_lines("before definition", source_object, 0)
-            if target_object is not None:
-                yield from _tree_lines("after definition", target_object, 0)
+            if current_object is not None:
+                yield from _tree_lines("before definition", current_object, 0)
+            if desired_object is not None:
+                yield from _tree_lines("after definition", desired_object, 0)
 
     @staticmethod
     def _index(assessed: tuple[tuple[str, RiskAssessment], ...], delta_id: str) -> int | None:

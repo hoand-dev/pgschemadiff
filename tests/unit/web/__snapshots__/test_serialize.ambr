@@ -170,8 +170,7 @@
         'reason': 'Creates an empty table.',
         'risk': 'safe',
         'side': dict({
-          'source': None,
-          'target': dict({
+          'source': dict({
             'model': 'Table',
             'rows': list([
               list([
@@ -331,6 +330,7 @@
               ]),
             ]),
           }),
+          'target': None,
         }),
         'tree': list([
           list([
@@ -727,7 +727,8 @@
         'reason': 'Removes a table and its data.',
         'risk': 'destructive',
         'side': dict({
-          'source': dict({
+          'source': None,
+          'target': dict({
             'model': 'Table',
             'rows': list([
               list([
@@ -887,7 +888,6 @@
               ]),
             ]),
           }),
-          'target': None,
         }),
         'tree': list([
           list([
@@ -1300,7 +1300,7 @@
               list([
                 0,
                 'data_type',
-                "'integer'",
+                "'bigint'",
               ]),
               list([
                 0,
@@ -1355,7 +1355,7 @@
               list([
                 0,
                 'data_type',
-                "'bigint'",
+                "'integer'",
               ]),
               list([
                 0,

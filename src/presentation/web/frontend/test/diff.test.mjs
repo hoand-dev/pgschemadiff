@@ -22,7 +22,7 @@ new Function('require', 'module', 'exports', outputFiles[0].text)(
   diffModule.exports,
 );
 
-test('renders null side-by-side values as absent', () => {
+test('renders nested-object rows as bare labels and a missing side as absent', () => {
   const markup = renderToStaticMarkup(React.createElement(diffModule.exports.DiffView, {
     id: 'd1',
     mode: 'side',
@@ -36,8 +36,8 @@ test('renders null side-by-side values as absent', () => {
       qualified_name: 'public.example',
       kind: 'table',
       side: {
-        source: { rows: [[0, 'comment', null]] },
-        target: { rows: [[0, 'comment', 'present']] },
+        source: null,
+        target: { rows: [[0, 'columns', null], [1, 'comment', 'present']] },
       },
       neighbours: {},
       all_ids: ['d1'],
@@ -49,6 +49,8 @@ test('renders null side-by-side values as absent', () => {
     },
   }));
 
-  assert.match(markup, /comment: absent/);
+  assert.match(markup, />absent</);
+  assert.match(markup, />columns</);
+  assert.doesNotMatch(markup, /columns: absent/);
   assert.match(markup, /comment: present/);
 });

@@ -222,8 +222,8 @@ def find_snapshot_object(snapshot: BaseModel, target: ObjectRef) -> BaseModel | 
 
 def inline_changes(
     delta: DeltaBase,
-    source_object: BaseModel | None,
-    target_object: BaseModel | None,
+    current_object: BaseModel | None,
+    desired_object: BaseModel | None,
 ) -> tuple[str, ...]:
     fields = type(delta).model_fields
     names = [
@@ -248,14 +248,14 @@ def inline_changes(
         if name.startswith("new_"):
             field_name = name.removeprefix("new_")
             if (
-                source_object is not None
-                and target_object is not None
-                and hasattr(source_object, field_name)
-                and hasattr(target_object, field_name)
-                and getattr(target_object, field_name) == value
+                current_object is not None
+                and desired_object is not None
+                and hasattr(current_object, field_name)
+                and hasattr(desired_object, field_name)
+                and getattr(desired_object, field_name) == value
             ):
                 lines.append(
-                    f"{field_name}: {value_text(getattr(source_object, field_name))} → "
+                    f"{field_name}: {value_text(getattr(current_object, field_name))} → "
                     f"{value_text(value)}"
                 )
                 continue

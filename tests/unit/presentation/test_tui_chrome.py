@@ -220,18 +220,19 @@ def _single_table_comparison(
     source_tables: tuple[Table, ...]
     target_tables: tuple[Table, ...]
 
+    # Profile roles: source is the desired schema, target the current database.
     if operation == "create":
         delta = CreateTable(target=ref, table=after)
-        source_tables = ()
-        target_tables = (after,)
+        source_tables = (after,)
+        target_tables = ()
     elif operation == "drop":
         delta = DropTable(target=ref, table=before)
-        source_tables = (before,)
-        target_tables = ()
+        source_tables = ()
+        target_tables = (before,)
     else:
         delta = AlterTableAttrs(target=ref, new_comment="after")
-        source_tables = (before,)
-        target_tables = (after,)
+        source_tables = (after,)
+        target_tables = (before,)
 
     return SchemaComparisonResult(
         source=Database(name="source_db", schemas=(_schema(schema_name, tables=source_tables),)),
@@ -252,8 +253,8 @@ def _column_comparison() -> SchemaComparisonResult:
     old_table = Table(ref=table_ref, columns=(old_column,))
     new_table = Table(ref=table_ref, columns=(new_column,))
     return SchemaComparisonResult(
-        source=Database(name="source_db", schemas=(_schema("public", tables=(old_table,)),)),
-        target=Database(name="target_db", schemas=(_schema("public", tables=(new_table,)),)),
+        source=Database(name="source_db", schemas=(_schema("public", tables=(new_table,)),)),
+        target=Database(name="target_db", schemas=(_schema("public", tables=(old_table,)),)),
         deltas=DeltaSet.from_iterable(
             (AlterColumnType(target=column_ref, new_data_type="bigint"),)
         ),

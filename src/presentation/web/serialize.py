@@ -188,11 +188,13 @@ def diff_json(session: WebSession, delta_id: str) -> dict[str, object] | None:
     delta = cast("Delta", risk.delta)
     source_model = find_snapshot_object(comparison.source, delta.target)
     target_model = find_snapshot_object(comparison.target, delta.target)
+    # Snapshots are stored by profile role: the bundle changes the target
+    # (current) database toward the source (desired) schema.
     rows = list(tree_rows("delta", delta))
-    if source_model is not None:
-        rows.extend(tree_rows("before definition", source_model))
     if target_model is not None:
-        rows.extend(tree_rows("after definition", target_model))
+        rows.extend(tree_rows("before definition", target_model))
+    if source_model is not None:
+        rows.extend(tree_rows("after definition", source_model))
 
     ids = [current_id for current_id, _risk in assessed]
     id_index = ids.index(delta_id)
@@ -223,7 +225,7 @@ def diff_json(session: WebSession, delta_id: str) -> dict[str, object] | None:
             "source": _side_json(comparison.source, delta.target),
             "target": _side_json(comparison.target, delta.target),
         },
-        "inline": list(inline_changes(delta, source_model, target_model)),
+        "inline": list(inline_changes(delta, target_model, source_model)),
         "tree": [list(row) for row in rows],
         "forward_sql": forward_sql,
         "neighbours": {

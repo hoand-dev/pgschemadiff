@@ -98,9 +98,11 @@ def _fixtures() -> tuple[
         new_data_type="bigint",
     )
     drop_delta = DropTable(target=old_obsolete.ref, table=old_obsolete)
+    # Profile roles, as compare_profile returns them: source is the desired
+    # schema, target the current database the bundle changes.
     comparison = SchemaComparisonResult(
-        source=Database(name="source_db", schemas=(_schema(old_users, old_obsolete),)),
-        target=Database(name="target_db", schemas=(_schema(new_users, new_audit),)),
+        source=Database(name="source_db", schemas=(_schema(new_users, new_audit),)),
+        target=Database(name="target_db", schemas=(_schema(old_users, old_obsolete),)),
         deltas=DeltaSet.from_iterable((create_delta, alter_delta, drop_delta)),
     )
 
@@ -210,3 +212,36 @@ def test_serializers_match_snapshot_and_never_expose_password(snapshot: Snapshot
     assert no_plan_diff is not None
     assert no_plan_diff["forward_sql"] is None
     assert serialized == snapshot
+
+
+def test_diff_reads_profile_target_as_current_database() -> None:
+    # compare_profile stores snapshots by profile role: source is the desired
+    # schema, target is the database the bundle changes.
+    current_users = _table("users")
+    desired_users = _table("users", "bigint")
+    delta = AlterColumnType(
+        target=ObjectRef(
+            kind=ObjectKind.COLUMN,
+            qname=QualifiedName(namespace="public", name="id"),
+            parent=current_users.ref,
+        ),
+        new_data_type="bigint",
+    )
+    comparison = SchemaComparisonResult(
+        source=Database(name="desired_db", schemas=(_schema(desired_users),)),
+        target=Database(name="current_db", schemas=(_schema(current_users),)),
+        deltas=DeltaSet.from_iterable((delta,)),
+    )
+
+    diff = diff_json(WebSession(comparison=comparison), "d0001")
+
+    assert diff is not None
+    inline, tree = diff["inline"], diff["tree"]
+    assert isinstance(inline, list)
+    assert isinstance(tree, list)
+    assert "data_type: 'integer' → 'bigint'" in inline
+    labels = [row[1] for row in tree]
+    values = [row[2] for row in tree]
+    before, after = labels.index("before definition"), labels.index("after definition")
+    assert "'integer'" in values[before:after]
+    assert "'bigint'" in values[after:]
