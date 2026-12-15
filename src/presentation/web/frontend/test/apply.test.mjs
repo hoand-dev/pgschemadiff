@@ -181,3 +181,12 @@ test('shows live-update reconnect status for an active run', () => {
   assert.match(markup, /role="status"/);
   assert.match(markup, /Live updates interrupted; reconnecting/);
 });
+
+test('blank timeout fields fall back to defaults instead of disabling the timeout', () => {
+  const { timeoutMs } = applyModule.exports;
+  assert.equal(timeoutMs('', 5000), 5000);
+  assert.equal(timeoutMs('  ', 5000), 5000);
+  assert.equal(timeoutMs('0', 5000), 0);
+  assert.equal(timeoutMs('1200', 5000), 1200);
+  assert.equal(timeoutMs(3000, 5000), 3000);
+});

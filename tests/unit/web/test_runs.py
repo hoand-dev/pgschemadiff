@@ -69,3 +69,23 @@ async def test_shutdown_cancels_and_awaits_all_runs() -> None:
     runs = [registry.start(_running, dry_run=value) for value in (True, False)]
     await registry.shutdown()
     assert all(run.finished and run.task is not None and run.task.done() for run in runs)
+
+
+async def test_registry_keeps_only_recent_finished_runs() -> None:
+    registry = RunRegistry()
+
+    async def finish(run: ApplyRun) -> None:
+        run.push({"type": "done"})
+
+    runs = []
+    for _ in range(RunRegistry.KEEP_FINISHED + 3):
+        run = registry.start(finish, dry_run=True)
+        assert run.task is not None
+        await run.task
+        runs.append(run)
+
+    # Pruning runs when a run starts: KEEP_FINISHED finished runs plus the newest stay.
+    assert registry.get(runs[0].id) is None
+    assert registry.get(runs[1].id) is None
+    assert registry.get(runs[2].id) is runs[2]
+    assert registry.get(runs[-1].id) is runs[-1]

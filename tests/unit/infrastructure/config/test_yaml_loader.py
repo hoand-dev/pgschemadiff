@@ -9,6 +9,7 @@ import pytest
 
 from domain.models import ConnectionInfo, Profile
 from infrastructure.config.yaml_loader import ProfileLoader
+from shared.errors import ProfileLoadError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -99,3 +100,24 @@ def test_save_preserves_original_when_replace_fails(
         assert loader.load() == [original]
         assert config_file.read_bytes() == original_bytes
         assert list(tmp_path.iterdir()) == [config_file]
+
+
+def test_load_names_invalid_entry_and_field_without_value(tmp_path: Path) -> None:
+    path = tmp_path / "profiles.yaml"
+    path.write_text(
+        "profiles:\n"
+        "  - name: ok\n"
+        "    source: {host: a, database: d, user: u}\n"
+        "    target: {host: b, database: d, user: u}\n"
+        "  - name: broken\n"
+        "    source: {host: a, database: d, user: u, port: SECRET_VALUE}\n"
+        "    target: {host: b, database: d, user: u}\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ProfileLoadError) as caught:
+        ProfileLoader(path).load()
+
+    message = str(caught.value)
+    assert message == "Profile 2 ('broken') has an invalid field: source.port."
+    assert "SECRET_VALUE" not in message

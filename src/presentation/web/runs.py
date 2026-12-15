@@ -52,7 +52,9 @@ class ApplyRun:
 
 
 class RunRegistry:
-    """Retain completed logs for reconnects until the process exits."""
+    """Retain recent completed logs for reconnects; older finished runs are dropped."""
+
+    KEEP_FINISHED = 20
 
     def __init__(self) -> None:
         self._runs: dict[str, ApplyRun] = {}
@@ -66,6 +68,9 @@ class RunRegistry:
             await coro_factory(run)
 
         self._runs[run.id] = run
+        finished = [run_id for run_id, item in self._runs.items() if item.finished]
+        for run_id in finished[: -self.KEEP_FINISHED]:
+            del self._runs[run_id]
         run.task = asyncio.create_task(execute())
         return run
 

@@ -907,3 +907,35 @@ async def test_profile_mutation_guard_spans_save_and_blocks_apply(
         assert blocked_apply.status_code == 409
         release.set()
         assert (await mutation).status_code == 200
+
+
+@pytest.mark.unit
+def test_profile_mutations_reread_file_and_keep_external_changes(api_harness: ApiHarness) -> None:
+    api_harness.client.get("/api/profiles")
+    api_harness.session.select_profile(api_harness.session.profiles[0])
+    comparison = object()
+    api_harness.session.comparison = comparison  # type: ignore[assignment]
+    # Edited outside the web UI after it loaded; the real loader returns fresh objects.
+    external = api_harness.profile.model_copy(update={"name": "external"})
+    api_harness.loader.profiles = [api_harness.profile.model_copy(), external]
+
+    created = _post(api_harness.client, "/api/profiles", _profile_payload("new"))
+    assert created.status_code == 200
+    assert [p.name for p in api_harness.loader.profiles] == ["local", "external", "new"]
+    assert api_harness.session.comparison is comparison
+
+    api_harness.loader.profiles = [p.model_copy() for p in api_harness.loader.profiles]
+    updated = api_harness.client.put(
+        "/api/profiles/local", json=_profile_payload("renamed"), headers={"origin": ORIGIN}
+    )
+    assert updated.status_code == 200
+    selected = api_harness.session.selected_profile
+    assert selected is not None
+    assert selected.name == "renamed"
+    assert api_harness.session.comparison is None
+
+    api_harness.loader.profiles = [p.model_copy() for p in api_harness.loader.profiles]
+    deleted = api_harness.client.delete("/api/profiles/renamed", headers={"origin": ORIGIN})
+    assert deleted.status_code == 200
+    assert api_harness.session.selected_profile is None
+    assert [p.name for p in api_harness.loader.profiles] == ["external", "new"]

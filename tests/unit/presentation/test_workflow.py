@@ -22,7 +22,13 @@ from domain.delta import DeltaSet
 from domain.models import ConnectionInfo, Profile
 from presentation import workflow
 from presentation.composition import TuiDependencies
-from shared.errors import ApplyMigrationError, DiffError, InspectionError, RiskGateError
+from shared.errors import (
+    ApplyMigrationError,
+    DiffError,
+    InspectionError,
+    ProfileLoadError,
+    RiskGateError,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -481,3 +487,14 @@ async def test_verify_target_state_maps_dry_run_connectivity_failure(
     with pytest.raises(workflow.WorkflowError) as caught:
         await workflow.verify_target_state(_dependencies(), _profile(), bundle, dry_run=True)
     assert str(caught.value) == workflow.MSG_APPLY_FAILED
+
+
+@pytest.mark.unit
+async def test_load_profiles_reports_which_profile_entry_is_invalid() -> None:
+    loader = Mock()
+    loader.load.side_effect = ProfileLoadError("Profile 2 ('broken') has an invalid field: x.")
+    with pytest.raises(workflow.WorkflowError) as caught:
+        await workflow.load_profiles(_dependencies(profile_loader=loader))
+    assert str(caught.value) == (
+        f"{workflow.MSG_PROFILES_FAILED} Profile 2 ('broken') has an invalid field: x."
+    )

@@ -41,3 +41,7 @@ class ApplyMigrationError(MigrationError):
 
 class BlockedMigrationError(MigrationError):
     """A change is blocked because PostgreSQL cannot express it safely."""
+
+
+class ProfileLoadError(PgSchemaDiffError):
+    """A profile entry in the config file is invalid; the message names it, never its values."""

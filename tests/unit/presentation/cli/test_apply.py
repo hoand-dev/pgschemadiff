@@ -854,8 +854,10 @@ def test_public_connectivity_check_executes_select_one_and_closes_connection(
         async def close(self) -> None:
             closed.append(True)
 
-    async def connect(url: str) -> FakeConnection:
+    async def connect(url: str, *, connect_timeout: int) -> FakeConnection:
         assert url == _DATABASE_URL
+        # An unreachable host must fail fast, like the inspector pool.
+        assert connect_timeout == 5
         return FakeConnection()
 
     monkeypatch.setattr(psycopg.AsyncConnection, "connect", connect)

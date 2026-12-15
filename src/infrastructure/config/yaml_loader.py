@@ -7,8 +7,10 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 import yaml
+from pydantic import ValidationError
 
 from domain.models import Profile
+from shared.errors import ProfileLoadError
 
 
 class ProfileLoader:
@@ -28,7 +30,7 @@ class ProfileLoader:
         if not data or "profiles" not in data:
             return []
 
-        return [Profile.model_validate(p) for p in data["profiles"]]
+        return [_validate(index, entry) for index, entry in enumerate(data["profiles"], start=1)]
 
     def save(self, profiles: list[Profile]) -> None:
         """Ghi lại danh sách profiles xuống YAML."""
@@ -47,3 +49,14 @@ class ProfileLoader:
         finally:
             if temp_path is not None:
                 temp_path.unlink(missing_ok=True)
+
+
+def _validate(index: int, entry: object) -> Profile:
+    """Validate one entry, naming it and its first bad field without echoing values."""
+    try:
+        return Profile.model_validate(entry)
+    except ValidationError as error:
+        name = entry.get("name") if isinstance(entry, dict) else None
+        label = f"Profile {index}" + (f" ({name!r})" if isinstance(name, str) else "")
+        field = ".".join(str(part) for part in error.errors()[0]["loc"])
+        raise ProfileLoadError(f"{label} has an invalid field: {field}.") from error

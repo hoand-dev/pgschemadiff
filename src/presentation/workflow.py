@@ -30,6 +30,7 @@ from shared.errors import (
     ApplyMigrationError,
     DiffError,
     InspectionError,
+    ProfileLoadError,
     RiskGateError,
 )
 
@@ -83,6 +84,8 @@ MSG_HISTORY_EMPTY = "No migration history found."
 async def load_profiles(deps: TuiDependencies) -> list[Profile]:
     try:
         return await asyncio.to_thread(deps.profile_loader.load)
+    except ProfileLoadError as error:
+        raise WorkflowError(f"{MSG_PROFILES_FAILED} {error}") from error
     except Exception as error:
         raise WorkflowError(MSG_PROFILES_FAILED) from error
 

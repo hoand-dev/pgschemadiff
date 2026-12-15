@@ -163,6 +163,18 @@ async def _load_profiles(ctx: WebContext) -> None:
         ctx.profiles_loaded = True
 
 
+async def _reload_profiles(ctx: WebContext) -> None:
+    # Mutations save the whole list, so start from the file as it is now:
+    # edits made outside the web UI after the first load would be lost.
+    ctx.session.profiles = tuple(await workflow.load_profiles(ctx.deps))
+    ctx.profiles_loaded = True
+
+
+def _is_selected(ctx: WebContext, profile: Profile) -> bool:
+    selected = ctx.session.selected_profile
+    return selected is not None and selected.name == profile.name
+
+
 def _profiles_named(ctx: WebContext, name: str) -> tuple[Profile, ...]:
     return tuple(profile for profile in ctx.session.profiles if profile.name == name)
 
@@ -333,7 +345,7 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
     async def create_profile(request: Request) -> JSONResponse:
         try:
             with ctx.session.exclusive("profile-mutation"):
-                await _load_profiles(ctx)
+                await _reload_profiles(ctx)
                 profile, errors = _profile_input(await _body(request))
                 if errors:
                     return JSONResponse(
@@ -360,7 +372,7 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
     async def update_profile(request: Request) -> JSONResponse:
         try:
             with ctx.session.exclusive("profile-mutation"):
-                await _load_profiles(ctx)
+                await _reload_profiles(ctx)
                 old_name = request.path_params["name"]
                 matches = [
                     i for i, item in enumerate(ctx.session.profiles) if item.name == old_name
@@ -390,7 +402,7 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
                 except Exception:
                     return _error("Could not save profiles.", 500)
                 ctx.session.profiles = tuple(next_profiles)
-                if ctx.session.selected_profile is current:
+                if _is_selected(ctx, current):
                     ctx.session.selected_profile = profile
                     ctx.session.comparison = None
                     ctx.session.clear_migration()
@@ -403,7 +415,7 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
     async def delete_profile(request: Request) -> JSONResponse:
         try:
             with ctx.session.exclusive("profile-mutation"):
-                await _load_profiles(ctx)
+                await _reload_profiles(ctx)
                 name = request.path_params["name"]
                 matches = [item for item in ctx.session.profiles if item.name == name]
                 if not matches:
@@ -417,7 +429,7 @@ def routes(ctx: WebContext) -> list[Route]:  # noqa: PLR0915 - endpoint closures
                 except Exception:
                     return _error("Could not save profiles.", 500)
                 ctx.session.profiles = tuple(next_profiles)
-                if ctx.session.selected_profile is profile:
+                if _is_selected(ctx, profile):
                     ctx.session.select_profile(None)
                 return JSONResponse(profiles_json(ctx.session, _config_path(ctx)))
         except Busy:

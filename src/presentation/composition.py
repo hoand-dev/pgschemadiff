@@ -201,7 +201,9 @@ async def compare_conninfo(
 
 async def check_connectivity(conninfo: str) -> None:
     """Check target connectivity without acquiring a migration lock."""
-    connection = await psycopg.AsyncConnection.connect(conninfo)
+    connection = await psycopg.AsyncConnection.connect(
+        conninfo, connect_timeout=int(_POOL_OPEN_TIMEOUT)
+    )
     try:
         await connection.execute("SELECT 1")
     finally:

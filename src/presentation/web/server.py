@@ -103,7 +103,8 @@ class SecurityMiddleware:
                     if key != "token"
                 ]
             )
-            target = request.url.path + (f"?{query}" if query else "")
+            # One leading slash: "//host" would be a protocol-relative off-site redirect.
+            target = "/" + request.url.path.lstrip("/") + (f"?{query}" if query else "")
             response: Response = RedirectResponse(target, status_code=303)
             response.set_cookie(
                 COOKIE_NAME,

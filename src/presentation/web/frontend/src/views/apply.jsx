@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmApplyModal } from '../modals.jsx';
 
+// A blank field means the default: lock_timeout_ms 0 would disable PostgreSQL's lock timeout.
+export function timeoutMs(value, fallback) { return String(value).trim() === '' ? fallback : Number(value); }
 function time(value) { return new Date(value).toLocaleTimeString('en-GB', { hour12: false }); }
 function eventDetails(event) {
   return ['unit_index', 'statement_index', 'delta_id', 'line_range', 'sqlstate'].filter((key) => event[key] !== undefined)
@@ -34,15 +36,15 @@ export function ApplyView({ routeId, migration, bundle, selected, settings, run,
     connected: 'Live updates connected.',
     reconnecting: 'Live updates interrupted; reconnecting…',
   }[runConnection];
-  const start = (dryRun, approved = false) => onStartApply({ dry_run: dryRun, approve_destructive: approved, lock_timeout_ms: Number(lockTimeout), statement_timeout_ms: Number(statementTimeout) });
+  const start = (dryRun, approved = false) => onStartApply({ dry_run: dryRun, approve_destructive: approved, lock_timeout_ms: timeoutMs(lockTimeout, settings?.lock_timeout_ms_default ?? 5000), statement_timeout_ms: timeoutMs(statementTimeout, settings?.statement_timeout_ms_default ?? 0) });
   return <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
     <div className="section-h"><h2>Apply migration</h2>{loadingRun && <span className="crumb">Loading run…</span>}{visibleRun?.run_id && <span className="crumb">run {visibleRun.run_id}</span>}</div>
     {visibleRun && connectionMessage && <div className={`note ${runConnection === 'reconnecting' ? 'err' : ''}`} role="status" aria-live="polite">{connectionMessage}</div>}
     {bundle && <>
       <div className="panel"><div className="panel-title">Validated bundle</div><div style={{ padding: 10 }}>{bundle.id} · {bundle.slug} · {bundle.overall_max_risk || '—'} · {units.length} units</div></div>
       <div className="panel"><div className="panel-title">Options</div><div style={{ padding: 10, display: 'flex', gap: 12 }}>
-        <label>lock timeout (ms) <input type="number" min="0" value={lockTimeout} onChange={(e) => setLockTimeout(e.target.value)} /></label>
-        <label>statement timeout (ms) <input type="number" min="0" value={statementTimeout} onChange={(e) => setStatementTimeout(e.target.value)} /></label>
+        <label>lock timeout (ms) <input type="number" min="0" step="1" value={lockTimeout} onChange={(e) => setLockTimeout(e.target.value)} /></label>
+        <label>statement timeout (ms) <input type="number" min="0" step="1" value={statementTimeout} onChange={(e) => setStatementTimeout(e.target.value)} /></label>
         <button className="btn" type="button" disabled={busy.apply || loadingRun || !routeMatchesRun || (visibleRun && !visibleRun.finished)} onClick={() => start(true)}>dry run</button>
         <button className="btn danger" type="button" disabled={busy.apply || loadingRun || !routeMatchesRun || (visibleRun && !visibleRun.finished) || bundle.has_blocked} onClick={() => { setConfirmRouteId(routeId); setConfirm(true); }}>apply now</button>
       </div></div>

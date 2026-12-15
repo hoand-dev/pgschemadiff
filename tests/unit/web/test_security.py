@@ -142,3 +142,11 @@ def test_authenticated_real_static_assets_are_served() -> None:
     assert script.status_code == 200
     assert script.headers["content-type"].split(";", 1)[0] == "application/javascript"
     assert font.status_code == 200
+
+
+def test_token_exchange_never_redirects_off_site(client: TestClient) -> None:
+    response = client.get(
+        "http://127.0.0.1:8000//example.com/overview?token=t", follow_redirects=False
+    )
+    assert response.status_code == 303
+    assert response.headers["location"] == "/example.com/overview"
