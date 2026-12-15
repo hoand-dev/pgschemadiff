@@ -59,4 +59,6 @@ def _validate(index: int, entry: object) -> Profile:
         name = entry.get("name") if isinstance(entry, dict) else None
         label = f"Profile {index}" + (f" ({name!r})" if isinstance(name, str) else "")
         field = ".".join(str(part) for part in error.errors()[0]["loc"])
+        if not field:  # the entry itself is not a mapping (e.g. a bare string)
+            raise ProfileLoadError(f"{label} is not a mapping of profile fields.") from error
         raise ProfileLoadError(f"{label} has an invalid field: {field}.") from error

@@ -121,3 +121,13 @@ def test_load_names_invalid_entry_and_field_without_value(tmp_path: Path) -> Non
     message = str(caught.value)
     assert message == "Profile 2 ('broken') has an invalid field: source.port."
     assert "SECRET_VALUE" not in message
+
+
+def test_load_names_entry_that_is_not_a_mapping(tmp_path: Path) -> None:
+    path = tmp_path / "profiles.yaml"
+    path.write_text("profiles:\n  - SECRET_VALUE\n", encoding="utf-8")
+
+    with pytest.raises(ProfileLoadError) as caught:
+        ProfileLoader(path).load()
+
+    assert str(caught.value) == "Profile 1 is not a mapping of profile fields."
