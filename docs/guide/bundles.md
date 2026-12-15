@@ -24,7 +24,10 @@ New bundles use manifest format 2. They record `source_fingerprint` for the
 current schema, `target_fingerprint` for the desired schema, and
 `inspected_schemas` for the inspection scope. A fingerprint is a SHA-256 hash
 of the canonical schema snapshot; database name is excluded, so identical
-schemas in differently named databases have the same fingerprint. The scope is
+schemas in differently named databases have the same fingerprint. Column order
+is excluded too, because `ADD COLUMN` appends and a migrated table can hold the
+same columns in another order. Bundles generated before column order was
+excluded fail the source check on any table; regenerate them. The scope is
 a schema-name list, or `null` for all user schemas. `README.md` renders that
 scope as `all user schemas` or a JSON-encoded schema list.
 
