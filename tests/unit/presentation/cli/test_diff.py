@@ -32,9 +32,13 @@ if TYPE_CHECKING:
     from typing import Any
 
 
-def _run_async(coroutine: Coroutine[Any, Any, object]) -> object:
+def _run_async(
+    coroutine: Coroutine[Any, Any, object],
+    *,
+    loop_factory: Callable[[], asyncio.AbstractEventLoop] = asyncio.new_event_loop,
+) -> object:
     # Keep CLI tests from replacing pytest-asyncio's process-wide event loop.
-    loop = asyncio.new_event_loop()
+    loop = loop_factory()
     try:
         return loop.run_until_complete(coroutine)
     finally:
@@ -376,6 +380,23 @@ def test_diff_summary_empty_diff_omits_totals(monkeypatch: pytest.MonkeyPatch) -
 
     assert result.exit_code == 0
     assert result.stdout == "No schema changes.\n"
+
+
+def test_diff_runs_on_selector_event_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Psycopg async cannot run on Windows' default ProactorEventLoop.
+    _patch_delta_set(monkeypatch, DeltaSet())
+    loops: list[asyncio.AbstractEventLoop] = []
+
+    async def compare_schemas(*_args: object, **_kwargs: object) -> SimpleNamespace:
+        loops.append(asyncio.get_running_loop())
+        return SimpleNamespace(deltas=DeltaSet())
+
+    monkeypatch.setattr(composition, "compare_schemas_with_snapshots", compare_schemas)
+
+    result = CliRunner().invoke(app, ["diff", "postgresql://source/db", "postgresql://target/db"])
+
+    assert result.exit_code == 0, result.output
+    assert isinstance(loops[0], asyncio.SelectorEventLoop)
 
 
 def _patch_comparison_result(

@@ -807,18 +807,21 @@ def test_cli_tui_subcommand_registered() -> None:
 def test_cli_entrypoints_launch_composed_tui(
     monkeypatch: pytest.MonkeyPatch, args: list[str]
 ) -> None:
-    launched: list[PgsdApp] = []
+    launched: list[tuple[PgsdApp, asyncio.AbstractEventLoop]] = []
 
-    def fake_run(app: PgsdApp) -> None:
-        launched.append(app)
+    async def fake_run_async(app: PgsdApp) -> None:
+        launched.append((app, asyncio.get_running_loop()))
 
-    monkeypatch.setattr(PgsdApp, "run", fake_run)
+    monkeypatch.setattr(PgsdApp, "run_async", fake_run_async)
 
     result = CliRunner().invoke(cli_app, args)
 
     assert result.exit_code == 0
     assert len(launched) == 1
-    assert isinstance(launched[0].dependencies, TuiDependencies)
+    app, loop = launched[0]
+    assert isinstance(app.dependencies, TuiDependencies)
+    # Psycopg async cannot run on Windows' default ProactorEventLoop.
+    assert isinstance(loop, asyncio.SelectorEventLoop)
 
 
 # --------------------------------------------------------------------------- #

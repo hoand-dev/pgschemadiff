@@ -54,8 +54,12 @@ def test_generate_help_exposes_arguments_and_options() -> None:
     assert "default: diff" in result.output
 
 
-def _run_async(coroutine: Coroutine[Any, Any, object]) -> object:
-    loop = asyncio.new_event_loop()
+def _run_async(
+    coroutine: Coroutine[Any, Any, object],
+    *,
+    loop_factory: Callable[[], asyncio.AbstractEventLoop] = asyncio.new_event_loop,
+) -> object:
+    loop = loop_factory()
     try:
         return loop.run_until_complete(coroutine)
     finally:

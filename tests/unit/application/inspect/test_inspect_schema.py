@@ -211,7 +211,7 @@ def _make_asyncio_run_stub(
         An exception to raise after closing the coroutine (error path).
     """
 
-    def _stub(coro: object) -> str:
+    def _stub(coro: object, **_kwargs: object) -> str:
         # Always close coroutine to suppress ResourceWarning / RuntimeWarning
         if hasattr(coro, "close"):
             coro.close()
@@ -260,7 +260,7 @@ def test_inspect_cmd_passes_schemas_to_run() -> None:
 
     calls: list[int] = []
 
-    def tracking_stub(coro: object) -> str:
+    def tracking_stub(coro: object, **_kwargs: object) -> str:
         if hasattr(coro, "close"):
             coro.close()
         calls.append(1)

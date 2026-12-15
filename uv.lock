@@ -1063,8 +1063,8 @@ requires-dist = [
     { name = "textual-dev", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "typer", specifier = ">=0.12" },
     { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0" },
-    { name = "uvicorn", marker = "extra == 'dev'", specifier = ">=0.32" },
-    { name = "uvicorn", marker = "extra == 'web'", specifier = ">=0.32" },
+    { name = "uvicorn", marker = "extra == 'dev'", specifier = ">=0.36" },
+    { name = "uvicorn", marker = "extra == 'web'", specifier = ">=0.36" },
 ]
 provides-extras = ["web", "dev"]
 

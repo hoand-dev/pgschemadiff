@@ -90,7 +90,8 @@ def diff_cmd(
                     schemas,
                     renames=rename_annotations,
                     on_phase=on_phase,
-                )
+                ),
+                loop_factory=composition.EVENT_LOOP_FACTORY,
             )
             delta_set = comparison_result.deltas
         else:
@@ -101,7 +102,8 @@ def diff_cmd(
                     schemas,
                     renames=rename_annotations,
                     on_phase=on_phase,
-                )
+                ),
+                loop_factory=composition.EVENT_LOOP_FACTORY,
             )
     except (psycopg.Error, psycopg_pool.PoolTimeout):
         output.error(t("cli.error.connection_failed"), 1)

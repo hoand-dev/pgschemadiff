@@ -23,6 +23,7 @@ import typer
 from application.inspect.inspect_schema import inspect_schema
 from infrastructure.postgres.inspector import PgCatalogInspector
 from infrastructure.postgres.pool import Pool
+from presentation import composition
 from presentation.i18n import t
 from shared.errors import InspectionError
 
@@ -59,7 +60,7 @@ def inspect_cmd(conn_url: str, schemas: list[str] | None) -> None:
     # Driver and inspection messages can carry host, user or catalog details;
     # print fixed messages only, matching ``pgsd diff``.
     try:
-        json_output = asyncio.run(_run())
+        json_output = asyncio.run(_run(), loop_factory=composition.EVENT_LOOP_FACTORY)
     except (psycopg.Error, psycopg_pool.PoolTimeout):
         typer.echo(t("cli.error.connection_failed"), err=True)
         raise typer.Exit(code=1) from None

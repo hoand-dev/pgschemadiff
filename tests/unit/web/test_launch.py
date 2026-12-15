@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import re
 import webbrowser
 from typing import TYPE_CHECKING
@@ -25,11 +26,13 @@ def test_run_binds_loopback_prints_token_url_and_opens_same_url(
     config_paths: list[Path | None] = []
 
     def fake_run(
-        _server: uvicorn.Server,
+        server: uvicorn.Server,
         sockets: list[socket.socket] | None = None,
     ) -> None:
         assert sockets is not None
         bound_addresses.extend(sock.getsockname()[:2] for sock in sockets)
+        # Psycopg async cannot run on Windows' default ProactorEventLoop.
+        assert server.config.get_loop_factory() is asyncio.SelectorEventLoop
 
     def fake_create_dependencies(config_path: Path | None) -> None:
         config_paths.append(config_path)

@@ -213,7 +213,7 @@ def _dry_run(bundle: ValidatedBundle, db_url: str, *, destructive: bool) -> None
             err=True,
         )
     try:
-        asyncio.run(check_connectivity(db_url))
+        asyncio.run(check_connectivity(db_url), loop_factory=composition.EVENT_LOOP_FACTORY)
     except (psycopg.Error, psycopg_pool.PoolTimeout):
         _exit(t("cli.error.connection_failed"), 1)
     except (KeyboardInterrupt, asyncio.CancelledError):
@@ -239,7 +239,8 @@ def _real_apply(
                 lock_timeout_ms=lock_timeout_ms,
                 statement_timeout_ms=statement_timeout_ms,
                 approve_destructive=approve_destructive,
-            )
+            ),
+            loop_factory=composition.EVENT_LOOP_FACTORY,
         )
     except (psycopg.Error, psycopg_pool.PoolTimeout):
         _exit(t("cli.error.connection_failed"), 1)
@@ -263,7 +264,9 @@ def _real_apply(
     )
     if not result.resumed and bundle.format_version == 2:
         try:
-            verified = asyncio.run(_verify_target(bundle, db_url))
+            verified = asyncio.run(
+                _verify_target(bundle, db_url), loop_factory=composition.EVENT_LOOP_FACTORY
+            )
         except Exception:
             verified = False
         if verified:
@@ -307,7 +310,9 @@ def _apply_cmd(
         )
     elif not skip_source_check:
         try:
-            guard_result = asyncio.run(_verify_source(bundle, db_url))
+            guard_result = asyncio.run(
+                _verify_source(bundle, db_url), loop_factory=composition.EVENT_LOOP_FACTORY
+            )
         except SourceStateMismatchError as error:
             detail = str(error).removesuffix(".")
             _exit(

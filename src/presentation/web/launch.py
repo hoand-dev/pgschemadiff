@@ -33,5 +33,12 @@ def run(*, config_path: Path | None, port: int, open_browser: bool) -> None:
             webbrowser.open(url)
         # Bound SSE draining so shutdown reaches lifespan and cancels active applies.
         uvicorn.Server(
-            uvicorn.Config(app, log_level="warning", lifespan="on", timeout_graceful_shutdown=1)
+            uvicorn.Config(
+                app,
+                log_level="warning",
+                lifespan="on",
+                timeout_graceful_shutdown=1,
+                # Uvicorn picks ProactorEventLoop on Windows, which Psycopg async rejects.
+                loop="presentation.composition:EVENT_LOOP_FACTORY",
+            )
         ).run(sockets=[sock])

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -36,6 +37,13 @@ if TYPE_CHECKING:
     )
     from domain.database import Database
     from domain.ports import SchemaInspector
+
+EVENT_LOOP_FACTORY = asyncio.SelectorEventLoop
+"""Event loop for every entry point (CLI, TUI, web).
+
+Psycopg's async API cannot run on Windows' default ``ProactorEventLoop``; a
+selector loop is already the default on Linux and macOS.
+"""
 
 _POOL_OPEN_TIMEOUT = 5.0
 
